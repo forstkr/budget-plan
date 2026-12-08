@@ -6,7 +6,7 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Download, FileSpreadsheet, RotateCcw, Trash2 } from 'lucide-react';
+import { Download, FileSpreadsheet, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useRef, type ChangeEvent } from 'react';
 import type { AppDataSnapshot, AppSettings, BudgetItem, DraftTemplate, ExpenseRecord } from '../types';
 import { exportExpensesToCsv, exportJsonBackup, parseJsonBackup } from '../utils/csvExport';
@@ -103,7 +103,7 @@ export function BackupModal({
           />
           <Button
             label="JSON 복원"
-            icon={<Icon icon="upload" size="sm" />}
+            icon={<Icon icon={Upload} size="sm" />}
             variant="secondary"
             width="100%"
             onClick={() => fileInputRef.current?.click()}

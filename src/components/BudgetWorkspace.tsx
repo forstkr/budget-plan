@@ -1,3 +1,4 @@
+import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { DateInput } from '@astryxdesign/core/DateInput';
@@ -19,7 +20,7 @@ import { proportional, Table, type TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Download, FileText, Pencil, Plus, Trash2, Wallet } from 'lucide-react';
+import { Download, FileText, Pencil, Plus, Search, Trash2, Wallet } from 'lucide-react';
 import { useMemo, useState, type ComponentProps, type FormEvent } from 'react';
 import type { BudgetItem, ExpenseRecord } from '../types';
 import { exportExpensesToCsv } from '../utils/csvExport';
@@ -49,45 +50,6 @@ interface BudgetWorkspaceProps {
   onOpenDraftForBudget: (budget: BudgetItem) => void;
   onOpenExpenseInDraft: (expense: ExpenseRecord) => void;
   onNotify: (msg: string) => void;
-}
-
-function TotalRow({
-  label,
-  value,
-  subValue,
-  emphasis = 'normal',
-}: {
-  label: string;
-  value: string;
-  subValue?: string;
-  emphasis?: 'normal' | 'muted' | 'strong';
-}) {
-  return (
-    <HStack justify="between" align="center" gap={4}>
-      <Text
-        type={emphasis === 'strong' ? 'large' : 'body'}
-        weight={emphasis === 'strong' ? 'bold' : 'medium'}
-        color={emphasis === 'muted' ? 'secondary' : 'primary'}
-      >
-        {label}
-      </Text>
-      <VStack gap={0} align="end">
-        <Text
-          type={emphasis === 'strong' ? 'large' : 'body'}
-          weight={emphasis === 'strong' ? 'bold' : 'semibold'}
-          color={emphasis === 'muted' ? 'secondary' : 'primary'}
-          hasTabularNumbers
-        >
-          {value}
-        </Text>
-        {subValue && (
-          <Text type="supporting" color="secondary" hasTabularNumbers>
-            {subValue}
-          </Text>
-        )}
-      </VStack>
-    </HStack>
-  );
 }
 
 export function BudgetWorkspace({
@@ -151,6 +113,7 @@ export function BudgetWorkspace({
   );
 
   const balance = currentBudget ? currentBudget.budgetAmount - totalSpent : 0;
+  const isOverBudget = balance < 0;
   const rate =
     currentBudget && currentBudget.budgetAmount > 0
       ? (totalSpent / currentBudget.budgetAmount) * 100
@@ -234,7 +197,7 @@ export function BudgetWorkspace({
         key: 'amount',
         header: '지출 금액',
         align: 'end',
-        width: proportional(2, { minWidth: 180 }),
+        width: proportional(2, { minWidth: 190 }),
         renderCell: (row) => (
           <VStack gap={0} align="end">
             <Text weight="semibold" hasTabularNumbers>
@@ -250,7 +213,7 @@ export function BudgetWorkspace({
         key: 'actions',
         header: '작업',
         align: 'end',
-        width: proportional(1.5, { minWidth: 140 }),
+        width: proportional(1.2, { minWidth: 116 }),
         renderCell: (row) => (
           <HStack gap={1} justify="end" align="center">
             <Button
@@ -261,7 +224,10 @@ export function BudgetWorkspace({
             />
             <Button
               label="삭제"
-              variant="destructive"
+              icon={<Icon icon={Trash2} size="sm" />}
+              isIconOnly
+              tooltip="내역 삭제"
+              variant="ghost"
               size="sm"
               onClick={() => onDeleteExpense(row)}
             />
@@ -275,7 +241,7 @@ export function BudgetWorkspace({
   return (
     <Layout height="fill" contentWidth={1040} padding={0}>
       <LayoutContent padding={0} isScrollable>
-        <VStack padding={6} gap={6}>
+        <VStack padding={5} gap={5}>
           {/* Budget Switcher Row */}
           <HStack justify="between" align="center" wrap="wrap" gap={3}>
             <HStack gap={2} align="center" wrap="wrap">
@@ -344,13 +310,21 @@ export function BudgetWorkspace({
             </Section>
           ) : (
             <>
-              {/* table-page Masthead: Title + Actions + Record-Level MetadataList */}
-              <VStack gap={5}>
-                <HStack gap={3} align="center" justify="between" wrap="wrap">
+              {/* Masthead: Title + Account Code + Quiet Secondary Actions + Single Primary CTA */}
+              <VStack gap={4}>
+                <HStack gap={3} align="start" justify="between" wrap="wrap">
                   <StackItem size="fill">
-                    <Heading level={1}>{currentBudget.name}</Heading>
+                    <VStack gap={1}>
+                      <Heading level={1}>{currentBudget.name}</Heading>
+                      {currentBudget.accountCode && (
+                        <Text type="supporting" color="secondary">
+                          예산과목 · {currentBudget.accountCode}
+                        </Text>
+                      )}
+                    </VStack>
                   </StackItem>
-                  <HStack gap={2} align="center" wrap="wrap">
+
+                  <HStack gap={1} align="center" wrap="wrap">
                     <Button
                       label="수정"
                       icon={<Icon icon={Pencil} size="sm" />}
@@ -361,7 +335,7 @@ export function BudgetWorkspace({
                     <Button
                       label="삭제"
                       icon={<Icon icon={Trash2} size="sm" />}
-                      variant="destructive"
+                      variant="ghost"
                       size="sm"
                       onClick={() => onDeleteBudget(currentBudget)}
                     />
@@ -374,11 +348,8 @@ export function BudgetWorkspace({
                   </HStack>
                 </HStack>
 
-                <MetadataList
-                  columns="multi"
-                  orientation="vertical"
-                  label={{ position: 'top' }}
-                >
+                {/* Balanced 3-Column Numeric KPI Strip with Signature Korean Currency Subline */}
+                <MetadataList columns={3} orientation="vertical" label={{ position: 'top' }}>
                   <MetadataListItem label="예산액">
                     <VStack gap={0}>
                       <Text size="xl" weight="bold" hasTabularNumbers>
@@ -403,25 +374,24 @@ export function BudgetWorkspace({
 
                   <MetadataListItem label="남은 잔액">
                     <VStack gap={0}>
-                      <Text
-                        size="xl"
-                        weight="bold"
-                        color={balance < 0 ? 'primary' : 'accent'}
-                        hasTabularNumbers
-                      >
-                        {formatWithCommas(balance)}원
-                      </Text>
+                      <HStack gap={2} align="center">
+                        <span className={isOverBudget ? 'amount-over-budget' : undefined}>
+                          <Text
+                            size="xl"
+                            weight="bold"
+                            color={isOverBudget ? 'inherit' : 'accent'}
+                            hasTabularNumbers
+                          >
+                            {formatWithCommas(balance)}원
+                          </Text>
+                        </span>
+                        {isOverBudget && <Badge variant="error" label="예산 초과" />}
+                      </HStack>
                       <Text type="supporting" color="secondary" hasTabularNumbers>
                         {formatKoreanCurrency(balance)}
                       </Text>
                     </VStack>
                   </MetadataListItem>
-
-                  {currentBudget.accountCode && (
-                    <MetadataListItem label="예산과목">
-                      <Text color="secondary">{currentBudget.accountCode}</Text>
-                    </MetadataListItem>
-                  )}
                 </MetadataList>
 
                 <ProgressBar
@@ -436,7 +406,7 @@ export function BudgetWorkspace({
 
               <Divider />
 
-              {/* Table Toolbar: Actions + Search (table-page pattern) */}
+              {/* Table Toolbar: Actions + Search */}
               <HStack gap={3} align="center" justify="between" wrap="wrap">
                 <HStack gap={2} align="center">
                   <Button
@@ -455,20 +425,20 @@ export function BudgetWorkspace({
                   )}
                 </HStack>
 
-                <VStack width={280}>
+                <VStack width={260}>
                   <TextInput
                     label="사용 내역 검색"
                     isLabelHidden
                     value={query}
                     onChange={setQuery}
-                    placeholder="지출 건명·일자 검색…"
-                    startIcon={<Icon icon="search" size="sm" />}
+                    placeholder="건명 또는 일자 검색"
+                    startIcon={<Icon icon={Search} size="sm" />}
                     hasClear
                   />
                 </VStack>
               </HStack>
 
-              {/* Inline Add Expense Section (frameless muted Section, no nested card) */}
+              {/* Inline Add Expense Section */}
               {showExpForm && (
                 <Section variant="muted" dividers={['top', 'bottom']} padding={4}>
                   <VStack as="form" gap={3} onSubmit={handleSubmitExpense}>
@@ -526,8 +496,8 @@ export function BudgetWorkspace({
                 </Section>
               )}
 
-              {/* Expense Data Table + Ledger Summary (table-page pattern) */}
-              <VStack gap={5}>
+              {/* Expense Data Table */}
+              <VStack gap={4}>
                 {visibleExpenses.length === 0 ? (
                   <EmptyState
                     title={
@@ -551,7 +521,7 @@ export function BudgetWorkspace({
                     }
                   />
                 ) : (
-                  <VStack gap={4}>
+                  <VStack gap={3}>
                     <Table<ExpenseRow>
                       data={visibleExpenses}
                       columns={columns}
@@ -561,31 +531,19 @@ export function BudgetWorkspace({
                       hasHover
                     />
 
-                    <VStack gap={3}>
-                      <Divider />
-                      <TotalRow
-                        label={
-                          trimmedQuery
-                            ? `검색 내역 합계 (${visibleExpenses.length}건)`
-                            : `기지출 합계 (${allBudgetExpenses.length}건)`
-                        }
-                        value={`${formatWithCommas(visibleSpent)}원`}
-                        emphasis="muted"
-                      />
-                      <TotalRow
-                        label="사업예산"
-                        value={`${formatWithCommas(currentBudget.budgetAmount)}원`}
-                        emphasis="muted"
-                      />
-                      <Divider />
-                      <TotalRow
-                        label="남은 잔액"
-                        value={`${formatWithCommas(balance)}원`}
-                        subValue={formatKoreanCurrency(balance)}
-                        emphasis="strong"
-                      />
-                      <Divider />
-                    </VStack>
+                    {trimmedQuery && (
+                      <>
+                        <Divider />
+                        <HStack justify="between" align="center" gap={4}>
+                          <Text color="secondary">
+                            검색 내역 합계 ({visibleExpenses.length}건)
+                          </Text>
+                          <Text weight="semibold" hasTabularNumbers>
+                            {formatWithCommas(visibleSpent)}원
+                          </Text>
+                        </HStack>
+                      </>
+                    )}
                   </VStack>
                 )}
 

@@ -112,7 +112,8 @@ export function BudgetModal({
           </VStack>
 
           <TextArea
-            label="예산과목 (기안문 자동 반영)"
+            label="예산과목"
+            description="기안문 6번 항목에 자동으로 반영됩니다."
             placeholder="예: 활기찬 행정운영, 정보통신 인프라구축, 행정전산망 유지관리, 201)일반운영비, 01)사무관리비"
             rows={2}
             value={accountCode}

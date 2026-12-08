@@ -1,3 +1,4 @@
+import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -21,7 +22,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Toolbar } from '@astryxdesign/core/Toolbar';
 import { VStack } from '@astryxdesign/core/VStack';
-import { BookmarkPlus, ListOrdered, RotateCcw, Trash2 } from 'lucide-react';
+import { BookmarkPlus, Check, Copy, ListOrdered, RotateCcw, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type {
   AppSettings,
@@ -141,7 +142,7 @@ export function DraftView({
 
   const phraseOptions = useMemo<SelectorOptionType[]>(() => {
     const list: SelectorOptionType[] = [
-      { value: EMPTY_PHRASE_KEY, label: '선택 안 함(직접 입력/생략)' },
+      { value: EMPTY_PHRASE_KEY, label: '문구 없음 (직접 입력)' },
       ...builtInTemplates.map((tpl) => ({ value: tpl.id, label: tpl.name })),
     ];
     if (customTemplates.length > 0) {
@@ -347,9 +348,9 @@ export function DraftView({
             {!linkedBudget ? (
               <VStack gap={3}>
                 <VStack gap={1}>
-                  <InputGroup label={settings.budgetLabelStyle}>
+                  <InputGroup label="예산액">
                     <TextInput
-                      label={settings.budgetLabelStyle}
+                      label="예산액"
                       isLabelHidden
                       inputMode="numeric"
                       placeholder="0"
@@ -362,8 +363,8 @@ export function DraftView({
                   {manualBudgetParsed !== null && (
                     <HStack justify="start">
                       <Button
-                        label={`${formatKoreanCurrency(manualBudgetParsed)}`}
-                        icon={<Icon icon="copy" size="sm" />}
+                        label={formatKoreanCurrency(manualBudgetParsed)}
+                        icon={<Icon icon={Copy} size="sm" />}
                         variant="ghost"
                         size="sm"
                         onClick={() => copySingleAmount(manualBudgetParsed)}
@@ -388,8 +389,8 @@ export function DraftView({
                   {manualSpentParsed !== null && (
                     <HStack justify="start">
                       <Button
-                        label={`${formatKoreanCurrency(manualSpentParsed)}`}
-                        icon={<Icon icon="copy" size="sm" />}
+                        label={formatKoreanCurrency(manualSpentParsed)}
+                        icon={<Icon icon={Copy} size="sm" />}
                         variant="ghost"
                         size="sm"
                         onClick={() => copySingleAmount(manualSpentParsed)}
@@ -399,9 +400,9 @@ export function DraftView({
                 </VStack>
 
                 <VStack gap={1}>
-                  <InputGroup label="소 요 액">
+                  <InputGroup label="소요액">
                     <TextInput
-                      label="소 요 액"
+                      label="소요액"
                       isLabelHidden
                       inputMode="numeric"
                       placeholder="0"
@@ -414,8 +415,8 @@ export function DraftView({
                   {requiredParsed !== null && (
                     <HStack justify="start">
                       <Button
-                        label={`${formatKoreanCurrency(requiredParsed)}`}
-                        icon={<Icon icon="copy" size="sm" />}
+                        label={formatKoreanCurrency(requiredParsed)}
+                        icon={<Icon icon={Copy} size="sm" />}
                         variant="ghost"
                         size="sm"
                         onClick={() => copySingleAmount(requiredParsed)}
@@ -427,15 +428,25 @@ export function DraftView({
                 <Divider />
 
                 <MetadataList orientation="vertical" label={{ position: 'top' }}>
-                  <MetadataListItem label="지출잔액 (자동 계산)">
+                  <MetadataListItem label="지출잔액">
                     <VStack gap={1}>
-                      <Text size="xl" weight="bold" hasTabularNumbers>
-                        {formatWithCommas(structured.balance)}원
-                      </Text>
+                      <HStack gap={2} align="center">
+                        <span className={structured.isOverBudget ? 'amount-over-budget' : undefined}>
+                          <Text
+                            size="xl"
+                            weight="bold"
+                            color={structured.isOverBudget ? 'inherit' : 'accent'}
+                            hasTabularNumbers
+                          >
+                            {formatWithCommas(structured.balance)}원
+                          </Text>
+                        </span>
+                        {structured.isOverBudget && <Badge variant="error" label="초과" />}
+                      </HStack>
                       <HStack justify="start">
                         <Button
                           label={formatKoreanCurrency(structured.balance)}
-                          icon={<Icon icon="copy" size="sm" />}
+                          icon={<Icon icon={Copy} size="sm" />}
                           variant="ghost"
                           size="sm"
                           onClick={() => copySingleAmount(structured.balance)}
@@ -447,12 +458,8 @@ export function DraftView({
               </VStack>
             ) : (
               <VStack gap={4}>
-                <MetadataList
-                  columns={3}
-                  orientation="vertical"
-                  label={{ position: 'top' }}
-                >
-                  <MetadataListItem label={settings.budgetLabelStyle}>
+                <MetadataList columns={3} orientation="vertical" label={{ position: 'top' }}>
+                  <MetadataListItem label="예산액">
                     <Text weight="semibold" hasTabularNumbers>
                       {formatWithCommas(budgetAmount)}원
                     </Text>
@@ -463,19 +470,24 @@ export function DraftView({
                     </Text>
                   </MetadataListItem>
                   <MetadataListItem label="지출잔액">
-                    <Text
-                      weight="bold"
-                      color={structured.isOverBudget ? 'primary' : 'accent'}
-                      hasTabularNumbers
-                    >
-                      {formatWithCommas(structured.balance)}원
-                    </Text>
+                    <HStack gap={1} align="center" wrap="wrap">
+                      <span className={structured.isOverBudget ? 'amount-over-budget' : undefined}>
+                        <Text
+                          weight="bold"
+                          color={structured.isOverBudget ? 'inherit' : 'accent'}
+                          hasTabularNumbers
+                        >
+                          {formatWithCommas(structured.balance)}원
+                        </Text>
+                      </span>
+                      {structured.isOverBudget && <Badge variant="error" label="초과" />}
+                    </HStack>
                   </MetadataListItem>
                 </MetadataList>
 
-                <InputGroup label="소 요 액" size="lg">
+                <InputGroup label="소요액" size="lg">
                   <TextInput
-                    label="소 요 액"
+                    label="소요액"
                     isLabelHidden
                     inputMode="numeric"
                     placeholder="0"
@@ -524,14 +536,14 @@ export function DraftView({
             defaultIsOpen={false}
             trigger={
               <Text type="label" color="secondary">
-                세부 설정 (지출 건명 · 5~6번 항목 · 표기 · 문구 저장)
+                세부 항목 설정
               </Text>
             }
           >
             <VStack gap={4} paddingBlockStart={3}>
               <TextInput
-                label="지출 건명 (본문 미출력)"
-                description="지출 내역에 바로 반영할 때 건명으로만 사용됩니다."
+                label="지출 건명"
+                description="지출 내역에 반영할 때 건명으로만 사용되며 기안문 본문에는 출력되지 않습니다."
                 placeholder="예: PC 유지보수를 위한 부품 및 소모품 구입 건의"
                 value={draft.title}
                 onChange={(val) => onChangeDraft((p) => ({ ...p, title: val }))}
@@ -583,7 +595,7 @@ export function DraftView({
               <VStack gap={2}>
                 <HStack gap={2} align="end">
                   <TextInput
-                    label="현재 첫 문장을 리스트박스에 저장"
+                    label="현재 첫 문장을 목록에 저장"
                     placeholder="문구 이름 입력 (예: 사무용품 구매)"
                     value={newPhraseName}
                     onChange={(val) => setNewPhraseName(val)}
@@ -608,7 +620,9 @@ export function DraftView({
                           <Button
                             label="삭제"
                             icon={<Icon icon={Trash2} size="sm" />}
-                            variant="destructive"
+                            isIconOnly
+                            tooltip="저장 문구 삭제"
+                            variant="ghost"
                             size="sm"
                             onClick={() => {
                               if (window.confirm(`'${tpl.name}' 저장 문구를 삭제할까요?`)) {
@@ -629,7 +643,7 @@ export function DraftView({
     </VStack>
   );
 
-  /* Official Astryx `editor` template: Right Live Document Canvas */
+  /* Official Astryx `editor` template: Right Live Document Paper Sheet */
   const canvasPane = (
     <Layout
       height="fill"
@@ -640,7 +654,7 @@ export function DraftView({
             size="sm"
             startContent={
               <Text type="supporting" color="secondary">
-                돋움체 12pt · 줄 간격 160%
+                기안문 본문 미리보기
               </Text>
             }
             endContent={
@@ -654,7 +668,7 @@ export function DraftView({
                 />
                 <Button
                   label="지출 반영"
-                  icon={<Icon icon="check" size="sm" />}
+                  icon={<Icon icon={Check} size="sm" />}
                   variant="secondary"
                   size="sm"
                   isDisabled={!linkedBudget || requiredAmount <= 0n}
@@ -662,7 +676,7 @@ export function DraftView({
                 />
                 <Button
                   label="서식 복사"
-                  icon={<Icon icon="copy" size="sm" />}
+                  icon={<Icon icon={Copy} size="sm" />}
                   variant="primary"
                   size="sm"
                   onClick={handleCopyRich}
@@ -701,6 +715,11 @@ export function DraftView({
                       ))}
                     </div>
                   </article>
+
+                  <footer className="doc-paper-footer" aria-hidden="true">
+                    <span>서식 규격 · 돋움체 12pt · 줄 간격 160%</span>
+                    <span>온나라 · 웹한글 붙여넣기 지원</span>
+                  </footer>
                 </Card>
               </VStack>
             </Center>

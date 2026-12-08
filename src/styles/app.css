@@ -1,5 +1,5 @@
-/* Scoped styles for full-viewport Astryx Layout shell, official Korean document paper sheet
-   (DotumChe 12pt, 160% line-height), and numeric input alignment. */
+/* Scoped styles for full-viewport Astryx Layout shell, Korean CJK typography safety,
+   official Korean document paper sheet (DotumChe 12pt, 160% line-height), and numeric alignment. */
 
 @layer astryx-theme {
   html,
@@ -8,12 +8,18 @@
     height: 100%;
     font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
       'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
 
   .app-theme-root {
     height: 100%;
     background-color: var(--color-background-body);
     color: var(--color-text-primary);
+  }
+
+  .amount-over-budget {
+    color: var(--color-text-error);
   }
 
   .editor-canvas {
@@ -26,6 +32,11 @@
     font-size: 12pt;
     line-height: 1.6;
     color: var(--color-text-primary);
+    background-color: var(--color-background-card);
+    min-height: 460px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
 
   .doc-intro {
@@ -59,6 +70,20 @@
     word-break: keep-all;
   }
 
+  .doc-paper-footer {
+    margin-top: 48px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border);
+    font-family: var(--font-family-body);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
   .money-input input {
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -70,14 +95,25 @@
   }
 
   @media (max-width: 640px) {
+    .doc-paper {
+      min-height: 320px;
+    }
+
     .doc-item {
       grid-template-columns: 6.8em minmax(0, 1fr);
+    }
+
+    .doc-paper-footer {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
     }
   }
 }
 
 @media print {
-  .no-print {
+  .no-print,
+  .doc-paper-footer {
     display: none !important;
   }
 
@@ -85,6 +121,7 @@
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
+    min-height: auto !important;
     background-color: #ffffff !important;
     color: #000000 !important;
   }
