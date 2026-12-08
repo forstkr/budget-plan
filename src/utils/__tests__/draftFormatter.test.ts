@@ -107,4 +107,36 @@ describe('draftFormatter', () => {
     expect(structured.items[0].content).toContain('금9,007,199,254,740,995원');
     expect(structured.items[3].content).toContain('금8,007,199,254,740,990원');
   });
+
+  it('formats a single attachment without numbering and appends 끝. in plain text and rich HTML', () => {
+    const input: RenderedDraftInput = {
+      ...SAMPLE_INPUT,
+      attachmentsText: '구입내역서 1부.',
+    };
+    const plain = buildPlainTextDraft(input);
+    const html = buildRichHtmlDraft(input);
+
+    expect(plain).toContain('\n\n붙임  구입내역서 1부.  끝.');
+    expect(html).toContain('붙임&nbsp;&nbsp;구입내역서 1부.&nbsp;&nbsp;끝.</p>');
+    const pTags = html.match(/<p [^>]*>/g) ?? [];
+    // intro(1) + blank(1) + items(6) + blank(1) + attachment(1) = 10
+    expect(pTags).toHaveLength(10);
+    for (const tag of pTags) {
+      expect(tag).toContain('line-height: 160%;');
+      expect(tag).toContain('font-size: 12pt;');
+    }
+  });
+
+  it('numbers multiple attachments cleanly and appends 끝. on the final line', () => {
+    const input: RenderedDraftInput = {
+      ...SAMPLE_INPUT,
+      attachmentsText: '구입내역서 1부.\n견적서 1부.',
+    };
+    const plain = buildPlainTextDraft(input);
+    const html = buildRichHtmlDraft(input);
+
+    expect(plain).toContain('\n\n붙임  1. 구입내역서 1부.\n      2. 견적서 1부.  끝.');
+    expect(html).toContain('붙임&nbsp;&nbsp;1. 구입내역서 1부.</p>');
+    expect(html).toContain('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2. 견적서 1부.&nbsp;&nbsp;끝.</p>');
+  });
 });

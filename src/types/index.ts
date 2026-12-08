@@ -74,6 +74,7 @@ export interface DraftState {
   detailLabel: string;     // 5번 항목 라벨 (예: 구입내역)
   detailContent: string;   // 5번 항목 내용 (예: 붙임 참조)
   accountCode: string;     // 6번 예산과목
+  attachmentsText: string; // 붙임 목록 (줄바꿈 구분, 비어 있으면 생략)
   vendor: string;          // 지출 반영용 거래처(선택)
   expenseDate: string;     // 지출 반영용 일자
   paymentMethod: PaymentMethod;

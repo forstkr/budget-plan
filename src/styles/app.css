@@ -1352,6 +1352,28 @@ textarea {
   word-break: keep-all;
 }
 
+.doc-attachments {
+  margin-top: 1.6em;
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr);
+  align-items: start;
+}
+
+.doc-attachments-label {
+  white-space: pre;
+}
+
+.doc-attachments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.doc-attachments-line {
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
+
 /* Dedicated Commit Bar Below Draft Paper */
 .commit-bar {
   display: flex;

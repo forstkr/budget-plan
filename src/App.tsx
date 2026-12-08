@@ -39,6 +39,7 @@ function createInitialDraft(defaultBudget?: BudgetItem): DraftState {
     detailLabel: tpl.detailLabel,
     detailContent: tpl.detailDefault,
     accountCode: defaultBudget?.accountCode ?? '',
+    attachmentsText: '',
     vendor: '',
     expenseDate: new Date().toISOString().slice(0, 10),
     paymentMethod: '법인카드',
@@ -235,6 +236,7 @@ export function App() {
       requiredAmount: formatWithCommas(exp.amount),
       detailContent: exp.detailText || '붙임 참조',
       accountCode: budget?.accountCode ?? prev.accountCode,
+      attachmentsText: exp.attachments.join('\n'),
     }));
     setActiveTab('draft');
     notify('선택한 내역을 기안문으로 불러왔습니다.');

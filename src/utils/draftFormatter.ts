@@ -12,6 +12,7 @@ export interface RenderedDraftInput {
   detailLabel: string;
   detailContent: string;
   accountCode: string;
+  attachmentsText?: string;
   settings: Pick<AppSettings, 'budgetLabelStyle' | 'boldRequiredAmount'>;
 }
 
@@ -26,6 +27,7 @@ export interface StructuredDraft {
   title: string;
   introLines: string[];
   items: NumberedLine[];
+  attachmentLines: string[];
   balance: bigint;
   isOverBudget: boolean;
 }
@@ -34,8 +36,33 @@ function toBigInt(value: number | bigint): bigint {
   return typeof value === 'bigint' ? value : BigInt(Math.trunc(value));
 }
 
+function parseAttachmentLines(raw?: string): string[] {
+  if (!raw || !raw.trim()) return [];
+  const rawLines = raw
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+  if (rawLines.length === 0) return [];
+
+  if (rawLines.length === 1) {
+    const clean = rawLines[0].replace(/^붙임\s*/, '').trim();
+    const withEnd = /끝\.?\s*$/.test(clean) ? clean : `${clean}  끝.`;
+    return [withEnd];
+  }
+
+  return rawLines.map((line, idx) => {
+    const clean = line.replace(/^붙임\s*/, '').replace(/^\d+\.\s*/, '').trim();
+    const numbered = `${idx + 1}. ${clean}`;
+    if (idx === rawLines.length - 1) {
+      return /끝\.?\s*$/.test(numbered) ? numbered : `${numbered}  끝.`;
+    }
+    return numbered;
+  });
+}
+
 /**
- * 기안문 본문 전용 구조 생성 (본문 첫 문장 + 1. 예 산 액 ~ 6. 예산과목)
+ * 기안문 본문 전용 구조 생성 (본문 첫 문장 + 1. 예 산 액 ~ 6. 예산과목 + 선택 붙임)
  */
 export function buildStructuredDraft(input: RenderedDraftInput): StructuredDraft {
   const budget = toBigInt(input.budgetAmount);
@@ -99,10 +126,13 @@ export function buildStructuredDraft(input: RenderedDraftInput): StructuredDraft
         .filter((line, idx, arr) => !(idx === arr.length - 1 && line === ''))
     : [];
 
+  const attachmentLines = parseAttachmentLines(input.attachmentsText);
+
   return {
     title: input.title?.trim() || '기안문',
     introLines,
     items,
+    attachmentLines,
     balance,
     isOverBudget: balance < 0n,
   };
@@ -134,6 +164,14 @@ export function buildPlainTextDraft(input: RenderedDraftInput): string {
     }
   }
 
+  if (doc.attachmentLines.length > 0) {
+    lines.push('');
+    lines.push(`붙임  ${doc.attachmentLines[0]}`);
+    for (let i = 1; i < doc.attachmentLines.length; i += 1) {
+      lines.push(`      ${doc.attachmentLines[i]}`);
+    }
+  }
+
   return lines.join('\n');
 }
 
@@ -144,6 +182,10 @@ function escapeHtml(text: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function preserveDoubleSpacesHtml(text: string): string {
+  return escapeHtml(text).replace(/  /g, '&nbsp;&nbsp;');
 }
 
 /**
@@ -185,6 +227,18 @@ export function buildRichHtmlDraft(input: RenderedDraftInput): string {
       } else {
         paragraphs.push(`<p style="${pStyle}">${extraLine}</p>`);
       }
+    }
+  }
+
+  if (doc.attachmentLines.length > 0) {
+    paragraphs.push(`<p style="${pStyle}">&nbsp;</p>`);
+    paragraphs.push(
+      `<p style="${pStyle}">붙임&nbsp;&nbsp;${preserveDoubleSpacesHtml(doc.attachmentLines[0])}</p>`,
+    );
+    for (let i = 1; i < doc.attachmentLines.length; i += 1) {
+      paragraphs.push(
+        `<p style="${pStyle}">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${preserveDoubleSpacesHtml(doc.attachmentLines[i])}</p>`,
+      );
     }
   }
 

@@ -124,6 +124,7 @@ export function DraftView({
       detailLabel: draft.detailLabel,
       detailContent: draft.detailContent,
       accountCode: draft.accountCode,
+      attachmentsText: draft.attachmentsText,
       settings,
     }),
     [draft, budgetAmount, spentAmount, requiredAmount, settings],
@@ -236,6 +237,7 @@ export function DraftView({
       detailLabel: '',
       detailContent: '',
       accountCode: linkedBudget ? linkedBudget.accountCode : '',
+      attachmentsText: '',
     }));
     setHasCopiedBeforeCommit(false);
     onNotify('입력 내용을 초기화했습니다.');
@@ -260,6 +262,11 @@ export function DraftView({
       draft.introText.trim().slice(0, 40) ||
       `${linkedBudget.name} 지출`;
 
+    const parsedAttachments = draft.attachmentsText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+
     onCommitExpense({
       budgetId: linkedBudget.id,
       date: new Date().toISOString().slice(0, 10),
@@ -269,7 +276,7 @@ export function DraftView({
       paymentMethod: '법인카드',
       status: '완료',
       detailText: draft.detailContent.trim() || '붙임 참조',
-      attachments: [],
+      attachments: parsedAttachments,
       memo: '',
     });
 
@@ -643,6 +650,22 @@ export function DraftView({
               </label>
 
               <label className="field">
+                <span className="field-label">붙임</span>
+                <p className="field-desc">
+                  한 줄에 하나씩 입력하세요. 2개 이상이면 1., 2. 번호와 끝.이 자동으로 붙습니다.
+                </p>
+                <textarea
+                  className="textarea"
+                  placeholder={'예: 구입내역서 1부.\n견적서 1부.'}
+                  rows={2}
+                  value={draft.attachmentsText}
+                  onChange={(e) =>
+                    onChangeDraft((p) => ({ ...p, attachmentsText: e.target.value }))
+                  }
+                />
+              </label>
+
+              <label className="field">
                 <span className="field-label">1번 항목명</span>
                 <select
                   className="select"
@@ -766,6 +789,19 @@ export function DraftView({
                   </div>
                 ))}
               </div>
+
+              {structured.attachmentLines.length > 0 && (
+                <div className="doc-attachments">
+                  <span className="doc-attachments-label">붙임</span>
+                  <div className="doc-attachments-list">
+                    {structured.attachmentLines.map((line, idx) => (
+                      <div key={idx} className="doc-attachments-line">
+                        {line}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </article>
           </div>
 
