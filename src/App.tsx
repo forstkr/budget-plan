@@ -16,6 +16,7 @@ import type {
   ExpenseRecord,
 } from './types';
 import { formatWithCommas } from './utils/koreanCurrency';
+import { reorderById } from './utils/reorder';
 import {
   clearPersistedState,
   DEFAULT_SETTINGS,
@@ -191,6 +192,10 @@ export function App() {
     notify(`'${budget.name}' 예산을 삭제했습니다.`);
   };
 
+  const handleReorderBudgets = useCallback((sourceId: string, targetId: string) => {
+    setBudgets((prev) => reorderById(prev, sourceId, targetId));
+  }, []);
+
   const handleAddExpense = (data: Omit<ExpenseRecord, 'id' | 'createdAt'>) => {
     const created: ExpenseRecord = {
       ...data,
@@ -300,6 +305,7 @@ export function App() {
             selectedFiscalYear={settings.selectedFiscalYear}
             availableYears={availableYears}
             onSelectBudget={setSelectedBudgetId}
+            onReorderBudgets={handleReorderBudgets}
             onChangeFiscalYear={(year) => updateSettings({ selectedFiscalYear: year })}
             onAddBudget={() => setBudgetModalState({ open: true, editing: null })}
             onEditBudget={(b) => setBudgetModalState({ open: true, editing: b })}
