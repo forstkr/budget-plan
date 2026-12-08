@@ -66,7 +66,7 @@ export interface DraftTemplate {
 export interface DraftState {
   templateId: string;
   budgetId: string;        // '' 이면 직접 입력 (금액 변환) 모드
-  title: string;           // 지출 건명 (지출 반영 및 HWPX 파일명 전용, 본문 미출력)
+  title: string;           // 지출 건명 (지출 반영 전용, 본문 미출력)
   introText: string;       // 본문 서두 문장 (비어 있으면 생략)
   manualBudgetAmount: string;
   manualSpentAmount: string;

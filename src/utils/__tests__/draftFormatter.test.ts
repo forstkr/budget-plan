@@ -63,17 +63,32 @@ describe('draftFormatter', () => {
     expect(lines[3]).toBe('4. 지출잔액: 금1,888,660원(금일백팔십팔만팔천육백육십원)');
   });
 
-  it('builds rich HTML pinned to DotumChe 12pt with bold item 3 and no header/attachments', () => {
+  it('builds rich HTML pinned to DotumChe 12pt with 160% line-height on all paragraphs and blank line after intro', () => {
     const html = buildRichHtmlDraft(SAMPLE_INPUT);
 
     expect(html).toContain(
-      "font-family: '돋움체', 'DotumChe', '돋움', 'Dotum', monospace, sans-serif; font-size: 12pt;",
+      "font-family: '돋움체', 'DotumChe', '돋움', 'Dotum', monospace, sans-serif; font-size: 12pt; line-height: 160%;",
     );
+    expect(html).not.toContain('line-height: 1.65');
     expect(html).not.toContain('함초롬돋움');
     expect(html).not.toContain('수신');
     expect(html).not.toContain('(경유)');
     expect(html).not.toContain('끝.');
-    expect(html).toContain('<strong>3. 소 요 액: 금2,735,000원(금이백칠십삼만오천원)</strong>');
+
+    const pTags = html.match(/<p [^>]*>/g) ?? [];
+    // intro (1) + blank line (1) + items 1..6 (6) = 8 paragraphs
+    expect(pTags).toHaveLength(8);
+    for (const tag of pTags) {
+      expect(tag).toContain('line-height: 160%;');
+      expect(tag).toContain('font-size: 12pt;');
+    }
+
+    // Blank line between intro sentence and item 1
+    expect(html).toMatch(
+      /구입하고자 합니다\.<\/p>\n<p style="[^"]*line-height: 160%;[^"]*">&nbsp;<\/p>\n<p style="[^"]*">1\. 예 산 액:/,
+    );
+    // Bold emphasis on item 3
+    expect(html).toContain('3. 소 요 액: 금2,735,000원(금이백칠십삼만오천원)</strong></p>');
   });
 
   it('preserves BigInt precision for 16-digit amounts', () => {

@@ -147,31 +147,49 @@ function escapeHtml(text: string): string {
 }
 
 /**
- * 서식 포함 HTML 생성 (돋움체 12pt 고정, 3번 소요액 볼드 유지)
+ * 서식 포함 HTML 생성 (돋움체 12pt, 전 문단 줄 간격 160% 고정, 본문 첫 문장 뒤 빈 줄 포함, 3번 소요액 볼드 유지)
  */
 export function buildRichHtmlDraft(input: RenderedDraftInput): string {
   const doc = buildStructuredDraft(input);
+  const pStyle = `font-family: ${DOC_FONT_FAMILY}; font-size: 12pt; line-height: 160%; color: #000000; margin: 0; padding: 0;`;
+  const boldPStyle = `${pStyle} font-weight: 700;`;
 
-  const introHtml =
-    doc.introLines.length > 0
-      ? `<p style="margin:0 0 12pt 0;">${doc.introLines.map(escapeHtml).join('<br/>')}</p>\n`
-      : '';
+  const paragraphs: string[] = [];
 
-  const itemsHtml = doc.items
-    .map((item) => {
-      const contentHtml = item.content.split('\n').map(escapeHtml).join('<br/>');
-      const lineText = `${item.number}. ${escapeHtml(item.label)}: ${contentHtml}`;
+  if (doc.introLines.length > 0) {
+    for (const line of doc.introLines) {
+      const content = line.length > 0 ? escapeHtml(line) : '&nbsp;';
+      paragraphs.push(`<p style="${pStyle}">${content}</p>`);
+    }
+    // 온나라/웹한글 붙여넣기 시 본문 첫 문장과 1번 항목 사이 한 줄 엔터 보장
+    paragraphs.push(`<p style="${pStyle}">&nbsp;</p>`);
+  }
+
+  for (const item of doc.items) {
+    const contentLines = item.content.split('\n');
+    const firstLine = `${item.number}. ${escapeHtml(item.label)}: ${escapeHtml(contentLines[0] ?? '')}`;
+    if (item.isBold) {
+      paragraphs.push(
+        `<p style="${boldPStyle}"><strong style="font-family: ${DOC_FONT_FAMILY}; font-size: 12pt; line-height: 160%; font-weight: 700;">${firstLine}</strong></p>`,
+      );
+    } else {
+      paragraphs.push(`<p style="${pStyle}">${firstLine}</p>`);
+    }
+
+    for (let i = 1; i < contentLines.length; i += 1) {
+      const extraLine = contentLines[i] ? escapeHtml(contentLines[i]) : '&nbsp;';
       if (item.isBold) {
-        return `<p style="margin:0 0 4pt 0;font-weight:700;"><strong>${lineText}</strong></p>`;
+        paragraphs.push(
+          `<p style="${boldPStyle}"><strong style="font-family: ${DOC_FONT_FAMILY}; font-size: 12pt; line-height: 160%; font-weight: 700;">${extraLine}</strong></p>`,
+        );
+      } else {
+        paragraphs.push(`<p style="${pStyle}">${extraLine}</p>`);
       }
-      return `<p style="margin:0 0 4pt 0;">${lineText}</p>`;
-    })
-    .join('\n');
+    }
+  }
 
-  return `<div style="font-family: ${DOC_FONT_FAMILY}; font-size: 12pt; line-height: 1.65; color: #000000;">
-${introHtml}<div>
-${itemsHtml}
-</div>
+  return `<div style="font-family: ${DOC_FONT_FAMILY}; font-size: 12pt; line-height: 160%; color: #000000;">
+${paragraphs.join('\n')}
 </div>`;
 }
 

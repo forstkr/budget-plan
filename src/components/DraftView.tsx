@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   ClipboardCopy,
   Copy,
-  FileDown,
   ListOrdered,
   RotateCcw,
   Trash2,
@@ -23,7 +22,6 @@ import {
   copyRichDraftToClipboard,
   type RenderedDraftInput,
 } from '../utils/draftFormatter';
-import { downloadDraftHwpx } from '../utils/hwpxGenerator';
 import {
   formatFourLineSummary,
   formatKoreanCurrency,
@@ -59,7 +57,6 @@ export function DraftView({
   onCommitExpense,
   onNotify,
 }: DraftViewProps) {
-  const [isGeneratingHwpx, setIsGeneratingHwpx] = useState(false);
   const [newPhraseName, setNewPhraseName] = useState('');
 
   const builtInTemplates = useMemo(
@@ -223,18 +220,6 @@ export function DraftView({
       accountCode: linkedBudget ? linkedBudget.accountCode : '',
     }));
     onNotify('입력 내용을 초기화했습니다.');
-  };
-
-  const handleDownloadHwpx = async () => {
-    setIsGeneratingHwpx(true);
-    try {
-      const filename = await downloadDraftHwpx(renderedInput);
-      onNotify(`한/글(.hwpx) 저장 완료: ${filename}`);
-    } catch {
-      onNotify('HWPX 파일 생성 중 오류가 발생했습니다.');
-    } finally {
-      setIsGeneratingHwpx(false);
-    }
   };
 
   const handleCommitToExpenses = () => {
@@ -449,17 +434,6 @@ export function DraftView({
                     />
                     <span className="money-unit">원</span>
                   </div>
-                  <button
-                    type="button"
-                    className={`kor-copy-btn num ${structured.isOverBudget ? 'danger' : ''}`}
-                    onClick={() => copySingleAmount(requiredAmount)}
-                  >
-                    <span>
-                      {formatKoreanCurrency(requiredAmount)} · 잔액{' '}
-                      {formatWithCommas(structured.balance)}원
-                    </span>
-                    <span className="kor-copy-hint">클릭 복사</span>
-                  </button>
                 </div>
               </>
             )}
@@ -505,11 +479,11 @@ export function DraftView({
 
           {/* Block 3: Progressive Disclosure Secondary Settings */}
           <details className="details-box">
-            <summary>세부 설정 (파일명 · 5~6번 항목 · 표기 · 문구 저장)</summary>
+            <summary>세부 설정 (지출 건명 · 5~6번 항목 · 표기 · 문구 저장)</summary>
             <div className="details-content">
               <div className="field">
                 <label className="field-label" htmlFor="draft-title">
-                  지출 건명 (파일명, 본문 미출력)
+                  지출 건명 (본문 미출력)
                 </label>
                 <input
                   id="draft-title"
@@ -520,7 +494,7 @@ export function DraftView({
                   onChange={(e) => onChangeDraft((p) => ({ ...p, title: e.target.value }))}
                 />
                 <p className="field-hint">
-                  지출 반영 건명과 HWPX 저장 파일명으로만 사용됩니다.
+                  지출 내역에 바로 반영할 때 건명으로만 사용됩니다.
                 </p>
               </div>
 
@@ -647,16 +621,6 @@ export function DraftView({
             <button type="button" id="btn-copy-rich" className="btn btn-primary" onClick={handleCopyRich}>
               <ClipboardCopy size={17} />
               <span>서식 복사</span>
-            </button>
-            <button
-              type="button"
-              id="btn-download-hwpx"
-              className="btn btn-soft"
-              onClick={handleDownloadHwpx}
-              disabled={isGeneratingHwpx}
-            >
-              <FileDown size={17} />
-              <span>{isGeneratingHwpx ? '생성 중...' : 'HWPX 저장'}</span>
             </button>
             <button
               type="button"
