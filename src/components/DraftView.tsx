@@ -6,9 +6,8 @@ import {
   Copy,
   FileDown,
   ListOrdered,
-  Printer,
   RotateCcw,
-  X,
+  Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type {
@@ -61,7 +60,16 @@ export function DraftView({
   onNotify,
 }: DraftViewProps) {
   const [isGeneratingHwpx, setIsGeneratingHwpx] = useState(false);
-  const [newTemplateName, setNewTemplateName] = useState('');
+  const [newPhraseName, setNewPhraseName] = useState('');
+
+  const builtInTemplates = useMemo(
+    () => templates.filter((t) => t.isBuiltIn),
+    [templates],
+  );
+  const customTemplates = useMemo(
+    () => templates.filter((t) => !t.isBuiltIn),
+    [templates],
+  );
 
   const linkedBudget = useMemo(
     () => budgets.find((b) => b.id === draft.budgetId) ?? null,
@@ -106,16 +114,28 @@ export function DraftView({
 
   const structured = useMemo(() => buildStructuredDraft(renderedInput), [renderedInput]);
 
-  const applyTemplate = (tpl: DraftTemplate) => {
+  const handleSelectPhrase = (templateId: string) => {
+    if (!templateId) {
+      onChangeDraft((prev) => ({
+        ...prev,
+        templateId: '',
+        introText: '',
+      }));
+      return;
+    }
+
+    const tpl = templates.find((t) => t.id === templateId);
+    if (!tpl) return;
+
     onChangeDraft((prev) => ({
       ...prev,
       templateId: tpl.id,
-      title: tpl.titleTemplate,
+      title: tpl.titleTemplate || prev.title,
       introText: tpl.introText,
       detailLabel: tpl.detailLabel,
       detailContent: tpl.detailDefault,
     }));
-    onNotify(`'${tpl.name}' 양식을 불러왔습니다.`);
+    onNotify(`'${tpl.name}' 문구를 적용했습니다.`);
   };
 
   const handleSelectBudget = (budgetId: string) => {
@@ -223,8 +243,8 @@ export function DraftView({
       onNotify('예산 항목을 먼저 선택해 주세요.');
       return;
     }
-    if (!draft.title.trim() || requiredAmount <= 0n) {
-      onNotify('지출 건명과 0원보다 큰 소요액을 입력해 주세요.');
+    if (requiredAmount <= 0n) {
+      onNotify('0원보다 큰 소요액을 입력해 주세요.');
       return;
     }
     if (requiredAmount > BigInt(Number.MAX_SAFE_INTEGER)) {
@@ -232,10 +252,15 @@ export function DraftView({
       return;
     }
 
+    const expenseTitle =
+      draft.title.trim() ||
+      draft.introText.trim().slice(0, 40) ||
+      `${linkedBudget.name} 지출`;
+
     onCommitExpense({
       budgetId: linkedBudget.id,
       date: new Date().toISOString().slice(0, 10),
-      title: draft.title.trim(),
+      title: expenseTitle,
       amount: Number(requiredAmount),
       vendor: '',
       paymentMethod: '법인카드',
@@ -248,18 +273,22 @@ export function DraftView({
     onChangeDraft((prev) => ({ ...prev, requiredAmount: '' }));
   };
 
-  const handleSaveTemplate = () => {
-    const trimmed = newTemplateName.trim();
-    if (!trimmed) return;
+  const handleSavePhrase = () => {
+    const trimmedName = newPhraseName.trim();
+    if (!trimmedName) return;
+    if (!draft.introText.trim()) {
+      onNotify('저장할 본문 첫 문장을 먼저 입력해 주세요.');
+      return;
+    }
     onSaveCustomTemplate({
-      name: trimmed,
+      name: trimmedName,
       category: '사용자',
-      titleTemplate: draft.title,
-      introText: draft.introText,
-      detailLabel: draft.detailLabel || '구입내역',
-      detailDefault: draft.detailContent || '붙임 참조',
+      titleTemplate: draft.title.trim() || trimmedName,
+      introText: draft.introText.trim(),
+      detailLabel: draft.detailLabel.trim() || '구입내역',
+      detailDefault: draft.detailContent.trim() || '붙임 참조',
     });
-    setNewTemplateName('');
+    setNewPhraseName('');
   };
 
   const overAmount = structured.balance < 0n ? -structured.balance : 0n;
@@ -267,236 +296,235 @@ export function DraftView({
   return (
     <div className="page-wrap">
       <div className="draft-grid">
-        {/* Left: Unified Converter & Body-Only Draft Editor */}
+        {/* Left: Minimal 3-Block Input Form */}
         <section className="card stack-md no-print">
-          <div className="field">
-            <label className="field-label" htmlFor="draft-budget-select">연동 예산</label>
-            <select
-              id="draft-budget-select"
-              className="select"
-              value={draft.budgetId}
-              onChange={(e) => handleSelectBudget(e.target.value)}
-            >
-              <option value="">직접 입력 (금액 변환)</option>
-              {budgets.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name} (잔액 {formatWithCommas(b.budgetAmount - (spentByBudget[b.id] ?? 0))}원)
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Block 1: Linked Budget + Amount Inputs */}
+          <div className="stack-md">
+            <div className="field">
+              <label className="field-label" htmlFor="draft-budget-select">연동 예산</label>
+              <select
+                id="draft-budget-select"
+                className="select"
+                value={draft.budgetId}
+                onChange={(e) => handleSelectBudget(e.target.value)}
+              >
+                <option value="">직접 입력 (금액 변환)</option>
+                {budgets.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} (잔액 {formatWithCommas(b.budgetAmount - (spentByBudget[b.id] ?? 0))}원)
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          {!linkedBudget ? (
-            <>
-              <div className="field">
-                <label className="field-label" htmlFor="draft-manual-budget">
-                  {settings.budgetLabelStyle}
-                </label>
-                <div className="money-wrap">
-                  <input
-                    id="draft-manual-budget"
-                    type="text"
-                    inputMode="numeric"
-                    className="input input-money"
-                    placeholder="0"
-                    value={draft.manualBudgetAmount}
-                    onChange={(e) => handleMoneyInput('manualBudgetAmount', e.target.value)}
-                  />
-                  <span className="money-unit">원</span>
+            {!linkedBudget ? (
+              <>
+                <div className="field">
+                  <label className="field-label" htmlFor="draft-manual-budget">
+                    {settings.budgetLabelStyle}
+                  </label>
+                  <div className="money-wrap">
+                    <input
+                      id="draft-manual-budget"
+                      type="text"
+                      inputMode="numeric"
+                      className="input input-money"
+                      placeholder="0"
+                      value={draft.manualBudgetAmount}
+                      onChange={(e) => handleMoneyInput('manualBudgetAmount', e.target.value)}
+                    />
+                    <span className="money-unit">원</span>
+                  </div>
+                  {manualBudgetParsed !== null && (
+                    <button
+                      type="button"
+                      className="kor-copy-btn num"
+                      onClick={() => copySingleAmount(manualBudgetParsed)}
+                    >
+                      <span>{formatKoreanCurrency(manualBudgetParsed, settings.appendJeong)}</span>
+                      <span className="kor-copy-hint">클릭 복사</span>
+                    </button>
+                  )}
                 </div>
-                {manualBudgetParsed !== null && (
+
+                <div className="field">
+                  <label className="field-label" htmlFor="draft-manual-spent">기지출액</label>
+                  <div className="money-wrap">
+                    <input
+                      id="draft-manual-spent"
+                      type="text"
+                      inputMode="numeric"
+                      className="input input-money"
+                      placeholder="0"
+                      value={draft.manualSpentAmount}
+                      onChange={(e) => handleMoneyInput('manualSpentAmount', e.target.value)}
+                    />
+                    <span className="money-unit">원</span>
+                  </div>
+                  {manualSpentParsed !== null && (
+                    <button
+                      type="button"
+                      className="kor-copy-btn num"
+                      onClick={() => copySingleAmount(manualSpentParsed)}
+                    >
+                      <span>{formatKoreanCurrency(manualSpentParsed, settings.appendJeong)}</span>
+                      <span className="kor-copy-hint">클릭 복사</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="field">
+                  <label className="field-label" htmlFor="draft-required">소 요 액</label>
+                  <div className="money-wrap">
+                    <input
+                      id="draft-required"
+                      type="text"
+                      inputMode="numeric"
+                      className="input input-money"
+                      placeholder="0"
+                      value={draft.requiredAmount}
+                      onChange={(e) => handleMoneyInput('requiredAmount', e.target.value)}
+                    />
+                    <span className="money-unit">원</span>
+                  </div>
+                  {requiredParsed !== null && (
+                    <button
+                      type="button"
+                      className="kor-copy-btn num"
+                      onClick={() => copySingleAmount(requiredParsed)}
+                    >
+                      <span>{formatKoreanCurrency(requiredParsed, settings.appendJeong)}</span>
+                      <span className="kor-copy-hint">클릭 복사</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className={`balance-panel ${structured.isOverBudget ? 'over' : ''}`}>
+                  <div className="field-label">지출잔액 (자동 계산)</div>
+                  <div className="balance-num num">{formatWithCommas(structured.balance)}원</div>
                   <button
                     type="button"
-                    className="kor-copy-btn num"
-                    onClick={() => copySingleAmount(manualBudgetParsed)}
+                    className={`kor-copy-btn num ${structured.isOverBudget ? 'danger' : ''}`}
+                    style={{ background: 'rgba(255, 255, 255, 0.72)' }}
+                    onClick={() => copySingleAmount(structured.balance)}
                   >
-                    <span>{formatKoreanCurrency(manualBudgetParsed, settings.appendJeong)}</span>
+                    <span>{formatKoreanCurrency(structured.balance, settings.appendJeong)}</span>
                     <span className="kor-copy-hint">클릭 복사</span>
                   </button>
-                )}
-              </div>
-
-              <div className="field">
-                <label className="field-label" htmlFor="draft-manual-spent">기지출액</label>
-                <div className="money-wrap">
-                  <input
-                    id="draft-manual-spent"
-                    type="text"
-                    inputMode="numeric"
-                    className="input input-money"
-                    placeholder="0"
-                    value={draft.manualSpentAmount}
-                    onChange={(e) => handleMoneyInput('manualSpentAmount', e.target.value)}
-                  />
-                  <span className="money-unit">원</span>
                 </div>
-                {manualSpentParsed !== null && (
-                  <button
-                    type="button"
-                    className="kor-copy-btn num"
-                    onClick={() => copySingleAmount(manualSpentParsed)}
-                  >
-                    <span>{formatKoreanCurrency(manualSpentParsed, settings.appendJeong)}</span>
-                    <span className="kor-copy-hint">클릭 복사</span>
-                  </button>
-                )}
-              </div>
-
-              <div className="field">
-                <label className="field-label" htmlFor="draft-required">소 요 액</label>
-                <div className="money-wrap">
-                  <input
-                    id="draft-required"
-                    type="text"
-                    inputMode="numeric"
-                    className="input input-money"
-                    placeholder="0"
-                    value={draft.requiredAmount}
-                    onChange={(e) => handleMoneyInput('requiredAmount', e.target.value)}
-                  />
-                  <span className="money-unit">원</span>
-                </div>
-                {requiredParsed !== null && (
-                  <button
-                    type="button"
-                    className="kor-copy-btn num"
-                    onClick={() => copySingleAmount(requiredParsed)}
-                  >
-                    <span>{formatKoreanCurrency(requiredParsed, settings.appendJeong)}</span>
-                    <span className="kor-copy-hint">클릭 복사</span>
-                  </button>
-                )}
-              </div>
-
-              <div className={`balance-panel ${structured.isOverBudget ? 'over' : ''}`}>
-                <div className="field-label">지출잔액 (자동 계산)</div>
-                <div className="balance-num num">{formatWithCommas(structured.balance)}원</div>
-                <button
-                  type="button"
-                  className={`kor-copy-btn num ${structured.isOverBudget ? 'danger' : ''}`}
-                  style={{ background: 'rgba(255, 255, 255, 0.72)' }}
-                  onClick={() => copySingleAmount(structured.balance)}
-                >
-                  <span>{formatKoreanCurrency(structured.balance, settings.appendJeong)}</span>
-                  <span className="kor-copy-hint">클릭 복사</span>
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="linked-budget-summary">
-                <div>
-                  <div className="linked-metric-label">{settings.budgetLabelStyle}</div>
-                  <div className="linked-metric-val num">{formatWithCommas(budgetAmount)}원</div>
-                </div>
-                <div>
-                  <div className="linked-metric-label">기지출액</div>
-                  <div className="linked-metric-val num">{formatWithCommas(spentAmount)}원</div>
-                </div>
-                <div>
-                  <div className="linked-metric-label">지출잔액</div>
-                  <div
-                    className={`linked-metric-val num ${
-                      structured.isOverBudget ? 'danger' : 'success'
-                    }`}
-                  >
-                    {formatWithCommas(structured.balance)}원
+              </>
+            ) : (
+              <>
+                <div className="linked-budget-summary">
+                  <div>
+                    <div className="linked-metric-label">{settings.budgetLabelStyle}</div>
+                    <div className="linked-metric-val num">{formatWithCommas(budgetAmount)}원</div>
+                  </div>
+                  <div>
+                    <div className="linked-metric-label">기지출액</div>
+                    <div className="linked-metric-val num">{formatWithCommas(spentAmount)}원</div>
+                  </div>
+                  <div>
+                    <div className="linked-metric-label">지출잔액</div>
+                    <div
+                      className={`linked-metric-val num ${
+                        structured.isOverBudget ? 'danger' : 'success'
+                      }`}
+                    >
+                      {formatWithCommas(structured.balance)}원
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="field">
-                <label className="field-label" htmlFor="draft-required">소 요 액</label>
-                <div className="money-wrap">
-                  <input
-                    id="draft-required"
-                    type="text"
-                    inputMode="numeric"
-                    className="input input-money"
-                    placeholder="0"
-                    value={draft.requiredAmount}
-                    onChange={(e) => handleMoneyInput('requiredAmount', e.target.value)}
-                  />
-                  <span className="money-unit">원</span>
-                </div>
-                <button
-                  type="button"
-                  className={`kor-copy-btn num ${structured.isOverBudget ? 'danger' : ''}`}
-                  onClick={() => copySingleAmount(requiredAmount)}
-                >
-                  <span>
-                    {formatKoreanCurrency(requiredAmount, settings.appendJeong)} · 잔액{' '}
-                    {formatWithCommas(structured.balance)}원
-                  </span>
-                  <span className="kor-copy-hint">클릭 복사</span>
-                </button>
-              </div>
-            </>
-          )}
-
-          {/* Template Pills */}
-          <div className="field">
-            <span className="field-label">문구 템플릿</span>
-            <div className="pill-row">
-              {templates.map((tpl) => (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  className={`pill accent ${draft.templateId === tpl.id ? 'active' : ''}`}
-                  style={{ padding: '8px 14px', fontSize: '0.92rem' }}
-                  onClick={() => applyTemplate(tpl)}
-                >
-                  <span>{tpl.name}</span>
-                  {!tpl.isBuiltIn && (
-                    <span
-                      className="pill-x"
-                      title="템플릿 삭제"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (window.confirm(`'${tpl.name}' 템플릿을 삭제할까요?`)) {
-                          onDeleteCustomTemplate(tpl.id);
-                        }
-                      }}
-                    >
-                      <X size={12} />
+                <div className="field">
+                  <label className="field-label" htmlFor="draft-required">소 요 액</label>
+                  <div className="money-wrap">
+                    <input
+                      id="draft-required"
+                      type="text"
+                      inputMode="numeric"
+                      className="input input-money"
+                      placeholder="0"
+                      value={draft.requiredAmount}
+                      onChange={(e) => handleMoneyInput('requiredAmount', e.target.value)}
+                    />
+                    <span className="money-unit">원</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`kor-copy-btn num ${structured.isOverBudget ? 'danger' : ''}`}
+                    onClick={() => copySingleAmount(requiredAmount)}
+                  >
+                    <span>
+                      {formatKoreanCurrency(requiredAmount, settings.appendJeong)} · 잔액{' '}
+                      {formatWithCommas(structured.balance)}원
                     </span>
-                  )}
-                </button>
-              ))}
+                    <span className="kor-copy-hint">클릭 복사</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Block 2: First Sentence + Preset Phrase Listbox */}
+          <div className="field">
+            <div className="field-head-row">
+              <label className="field-label" htmlFor="draft-intro">본문 첫 문장</label>
+              <select
+                id="draft-phrase-select"
+                className="select select-compact"
+                aria-label="자주 쓰는 문구"
+                value={draft.templateId}
+                onChange={(e) => handleSelectPhrase(e.target.value)}
+              >
+                <option value="">선택 안 함(직접 입력/생략)</option>
+                {builtInTemplates.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.name}
+                  </option>
+                ))}
+                {customTemplates.length > 0 && (
+                  <optgroup label="내 저장 문구">
+                    {customTemplates.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
             </div>
-          </div>
-
-          <div className="field">
-            <label className="field-label" htmlFor="draft-title">지출 건명 (파일명)</label>
-            <input
-              id="draft-title"
-              type="text"
-              className="input"
-              placeholder="예: PC 유지보수를 위한 부품 및 소모품 구입 건의"
-              value={draft.title}
-              onChange={(e) => onChangeDraft((p) => ({ ...p, title: e.target.value }))}
-            />
-            <p className="field-hint">
-              문서 본문에는 출력되지 않으며, 지출 반영 건명과 HWPX 파일명으로만 사용됩니다.
-            </p>
-          </div>
-
-          <div className="field">
-            <label className="field-label" htmlFor="draft-intro">본문 첫 문장</label>
             <textarea
               id="draft-intro"
               className="textarea"
               rows={2}
-              placeholder="비워 두면 1번 항목부터 바로 출력됩니다."
+              placeholder="자주 쓰는 문구를 고르거나 직접 입력하세요. 비워 두면 1번 항목부터 바로 출력됩니다."
               value={draft.introText}
               onChange={(e) => onChangeDraft((p) => ({ ...p, introText: e.target.value }))}
             />
           </div>
 
-          {/* Progressive Disclosure for Secondary Settings */}
+          {/* Block 3: Progressive Disclosure Secondary Settings */}
           <details className="details-box">
-            <summary>세부 설정 (5번 항목 · 예산과목 · 표기 · 템플릿 저장)</summary>
+            <summary>세부 설정 (파일명 · 5~6번 항목 · 표기 · 문구 저장)</summary>
             <div className="details-content">
+              <div className="field">
+                <label className="field-label" htmlFor="draft-title">
+                  지출 건명 (파일명, 본문 미출력)
+                </label>
+                <input
+                  id="draft-title"
+                  type="text"
+                  className="input"
+                  placeholder="예: PC 유지보수를 위한 부품 및 소모품 구입 건의"
+                  value={draft.title}
+                  onChange={(e) => onChangeDraft((p) => ({ ...p, title: e.target.value }))}
+                />
+                <p className="field-hint">
+                  지출 반영 건명과 HWPX 저장 파일명으로만 사용됩니다.
+                </p>
+              </div>
+
               <div className="form-row-2">
                 <div className="field">
                   <label className="field-label" htmlFor="draft-detail-label">5번 항목명</label>
@@ -569,23 +597,48 @@ export function DraftView({
                 <span>3. 소 요 액 굵게 강조</span>
               </label>
 
-              <div style={{ display: 'flex', gap: 8, paddingTop: 4 }}>
-                <input
-                  type="text"
-                  className="input"
-                  placeholder="현재 양식을 템플릿으로 저장 (이름 입력)"
-                  value={newTemplateName}
-                  onChange={(e) => setNewTemplateName(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={handleSaveTemplate}
-                  disabled={!newTemplateName.trim()}
-                >
-                  <BookmarkPlus size={17} />
-                  <span>저장</span>
-                </button>
+              <div className="field" style={{ paddingTop: 4 }}>
+                <span className="field-label">현재 첫 문장을 리스트박스에 저장</span>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    type="text"
+                    className="input"
+                    placeholder="문구 이름 입력 (예: 사무용품 구매)"
+                    value={newPhraseName}
+                    onChange={(e) => setNewPhraseName(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleSavePhrase}
+                    disabled={!newPhraseName.trim()}
+                  >
+                    <BookmarkPlus size={17} />
+                    <span>저장</span>
+                  </button>
+                </div>
+
+                {customTemplates.length > 0 && (
+                  <div className="saved-phrase-list" style={{ marginTop: 8 }}>
+                    {customTemplates.map((tpl) => (
+                      <div key={tpl.id} className="saved-phrase-item">
+                        <span className="saved-phrase-name">{tpl.name}</span>
+                        <button
+                          type="button"
+                          className="btn btn-danger-text btn-sm"
+                          onClick={() => {
+                            if (window.confirm(`'${tpl.name}' 저장 문구를 삭제할까요?`)) {
+                              onDeleteCustomTemplate(tpl.id);
+                            }
+                          }}
+                        >
+                          <Trash2 size={14} />
+                          <span>삭제</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </details>
@@ -671,10 +724,6 @@ export function DraftView({
             >
               <RotateCcw size={15} />
               <span>초기화</span>
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>
-              <Printer size={15} />
-              <span>인쇄 · PDF</span>
             </button>
           </div>
         </div>

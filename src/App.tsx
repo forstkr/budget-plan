@@ -232,12 +232,13 @@ export function App() {
     };
     setCustomTemplates((prev) => [...prev, created]);
     setDraft((prev) => ({ ...prev, templateId: created.id }));
-    notify(`'${created.name}' 템플릿을 저장했습니다.`);
+    notify(`'${created.name}' 문구를 리스트박스에 저장했습니다.`);
   };
 
   const handleDeleteCustomTemplate = (templateId: string) => {
     setCustomTemplates((prev) => prev.filter((t) => t.id !== templateId));
-    notify('템플릿을 삭제했습니다.');
+    setDraft((prev) => (prev.templateId === templateId ? { ...prev, templateId: '' } : prev));
+    notify('저장된 문구를 삭제했습니다.');
   };
 
   const handleRestoreBackup = (snapshot: AppDataSnapshot) => {
