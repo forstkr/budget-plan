@@ -288,7 +288,7 @@ export function DraftView({
     const trimmed = newPhraseName.trim();
     if (!trimmed) return;
     if (!draft.introText.trim()) {
-      onNotify('저장할 본문 첫 문장을 먼저 입력해 주세요.');
+      onNotify('저장할 본문 문구를 먼저 입력해 주세요.');
       return;
     }
     onSaveCustomTemplate({
@@ -549,7 +549,7 @@ export function DraftView({
           <div className="field">
             <div className="field-label-row">
               <label htmlFor="draft-intro" className="field-label">
-                본문 첫 문장
+                본문 문구
               </label>
               <select
                 ref={phraseSelectRef}
@@ -698,7 +698,7 @@ export function DraftView({
                   onBlur={() => setIsSaveHighlighted(false)}
                 >
                   <label className="field">
-                    <span className="field-label">현재 첫 문장을 목록에 저장</span>
+                    <span className="field-label">현재 본문 문구를 목록에 저장</span>
                     <input
                       type="text"
                       className="input"
