@@ -31,7 +31,6 @@ import type {
   ExpenseRecord,
 } from '../types';
 import {
-  buildPlainTextDraft,
   buildStructuredDraft,
   copyRichDraftToClipboard,
   type RenderedDraftInput,
@@ -237,15 +236,6 @@ export function DraftView({
       });
       await navigator.clipboard.writeText(text);
       onNotify('1~4번 금액 내역을 복사했습니다.');
-    } catch {
-      onNotify('복사에 실패했습니다.');
-    }
-  };
-
-  const handleCopyPlain = async () => {
-    try {
-      await navigator.clipboard.writeText(buildPlainTextDraft(renderedInput));
-      onNotify('본문 텍스트를 복사했습니다.');
     } catch {
       onNotify('복사에 실패했습니다.');
     }
@@ -661,13 +651,6 @@ export function DraftView({
                   variant="ghost"
                   size="sm"
                   onClick={handleCopyFourLines}
-                />
-                <Button
-                  label="텍스트 복사"
-                  icon={<Icon icon="copy" size="sm" />}
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleCopyPlain}
                 />
                 <Button
                   label="지출 반영"
