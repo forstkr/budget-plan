@@ -1,27 +1,27 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
+import { Center } from '@astryxdesign/core/Center';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { Divider } from '@astryxdesign/core/Divider';
 import { Grid } from '@astryxdesign/core/Grid';
+import { Heading } from '@astryxdesign/core/Heading';
+import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { HStack } from '@astryxdesign/core/HStack';
+import { Icon } from '@astryxdesign/core/Icon';
 import { InputGroup, InputGroupText } from '@astryxdesign/core/InputGroup';
+import { Layout, LayoutContent, LayoutHeader, LayoutPanel } from '@astryxdesign/core/Layout';
 import { List, ListItem } from '@astryxdesign/core/List';
+import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
+import { Section } from '@astryxdesign/core/Section';
 import { Selector, type SelectorOptionType } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { Toolbar } from '@astryxdesign/core/Toolbar';
 import { VStack } from '@astryxdesign/core/VStack';
-import {
-  BookmarkPlus,
-  CheckCircle2,
-  ClipboardCopy,
-  Copy,
-  ListOrdered,
-  RotateCcw,
-  Trash2,
-} from 'lucide-react';
+import { BookmarkPlus, ListOrdered, RotateCcw, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type {
   AppSettings,
@@ -74,6 +74,7 @@ export function DraftView({
   onCommitExpense,
   onNotify,
 }: DraftViewProps) {
+  const isNarrow = useMediaQuery('(max-width: 900px)');
   const [newPhraseName, setNewPhraseName] = useState('');
 
   const builtInTemplates = useMemo(
@@ -321,26 +322,42 @@ export function DraftView({
 
   const overAmount = structured.balance < 0n ? -structured.balance : 0n;
 
-  return (
-    <Grid columns={{ minWidth: 360, max: 2 }} gap={5} align="start">
-      {/* Left: 3-Block Minimal Form */}
-      <Card padding={5} className="no-print">
+  /* Official Astryx `editor` template: Left Properties / Controls Panel */
+  const editorControls = (
+    <VStack gap={0} height="100%">
+      <Section variant="transparent" padding={3} dividers={['bottom']}>
+        <Toolbar
+          label="기안문 입력 도구"
+          size="sm"
+          startContent={<Heading level={4}>금액 · 본문 입력</Heading>}
+          endContent={
+            <Button
+              label="초기화"
+              icon={<Icon icon={RotateCcw} size="sm" />}
+              variant="ghost"
+              size="sm"
+              onClick={handleReset}
+            />
+          }
+        />
+      </Section>
+
+      <Section variant="transparent" padding={5}>
         <VStack gap={5}>
-          {/* Block 1: Linked Budget & Amount */}
+          {/* Block 1: Linked Budget & Amounts */}
           <VStack gap={4}>
             <Selector
               label="연동 예산"
               value={draft.budgetId || MANUAL_BUDGET_KEY}
               options={budgetOptions}
               onChange={handleSelectBudget}
-              size="lg"
               width="100%"
             />
 
             {!linkedBudget ? (
               <VStack gap={3}>
                 <VStack gap={1}>
-                  <InputGroup label={settings.budgetLabelStyle} size="lg">
+                  <InputGroup label={settings.budgetLabelStyle}>
                     <TextInput
                       label={settings.budgetLabelStyle}
                       isLabelHidden
@@ -355,7 +372,8 @@ export function DraftView({
                   {manualBudgetParsed !== null && (
                     <HStack justify="start">
                       <Button
-                        label={`${formatKoreanCurrency(manualBudgetParsed)} (복사)`}
+                        label={`${formatKoreanCurrency(manualBudgetParsed)}`}
+                        icon={<Icon icon="copy" size="sm" />}
                         variant="ghost"
                         size="sm"
                         onClick={() => copySingleAmount(manualBudgetParsed)}
@@ -365,7 +383,7 @@ export function DraftView({
                 </VStack>
 
                 <VStack gap={1}>
-                  <InputGroup label="기지출액" size="lg">
+                  <InputGroup label="기지출액">
                     <TextInput
                       label="기지출액"
                       isLabelHidden
@@ -380,7 +398,8 @@ export function DraftView({
                   {manualSpentParsed !== null && (
                     <HStack justify="start">
                       <Button
-                        label={`${formatKoreanCurrency(manualSpentParsed)} (복사)`}
+                        label={`${formatKoreanCurrency(manualSpentParsed)}`}
+                        icon={<Icon icon="copy" size="sm" />}
                         variant="ghost"
                         size="sm"
                         onClick={() => copySingleAmount(manualSpentParsed)}
@@ -390,7 +409,7 @@ export function DraftView({
                 </VStack>
 
                 <VStack gap={1}>
-                  <InputGroup label="소 요 액" size="lg">
+                  <InputGroup label="소 요 액">
                     <TextInput
                       label="소 요 액"
                       isLabelHidden
@@ -405,7 +424,8 @@ export function DraftView({
                   {requiredParsed !== null && (
                     <HStack justify="start">
                       <Button
-                        label={`${formatKoreanCurrency(requiredParsed)} (복사)`}
+                        label={`${formatKoreanCurrency(requiredParsed)}`}
+                        icon={<Icon icon="copy" size="sm" />}
                         variant="ghost"
                         size="sm"
                         onClick={() => copySingleAmount(requiredParsed)}
@@ -414,59 +434,54 @@ export function DraftView({
                   )}
                 </VStack>
 
-                <Card variant={structured.isOverBudget ? 'red' : 'muted'} padding={4}>
-                  <VStack gap={1}>
-                    <Text type="label" color="secondary">
-                      지출잔액 (자동 계산)
-                    </Text>
-                    <Text size="2xl" weight="bold" hasTabularNumbers>
-                      {formatWithCommas(structured.balance)}원
-                    </Text>
-                    <HStack justify="start">
-                      <Button
-                        label={`${formatKoreanCurrency(structured.balance)} (복사)`}
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => copySingleAmount(structured.balance)}
-                      />
-                    </HStack>
-                  </VStack>
-                </Card>
+                <Divider />
+
+                <MetadataList orientation="vertical" label={{ position: 'top' }}>
+                  <MetadataListItem label="지출잔액 (자동 계산)">
+                    <VStack gap={1}>
+                      <Text size="xl" weight="bold" hasTabularNumbers>
+                        {formatWithCommas(structured.balance)}원
+                      </Text>
+                      <HStack justify="start">
+                        <Button
+                          label={formatKoreanCurrency(structured.balance)}
+                          icon={<Icon icon="copy" size="sm" />}
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => copySingleAmount(structured.balance)}
+                        />
+                      </HStack>
+                    </VStack>
+                  </MetadataListItem>
+                </MetadataList>
               </VStack>
             ) : (
               <VStack gap={4}>
-                <Card variant="muted" padding={4}>
-                  <Grid columns={3} gap={3}>
-                    <VStack gap={0.5}>
-                      <Text type="supporting" color="secondary">
-                        {settings.budgetLabelStyle}
-                      </Text>
-                      <Text weight="bold" hasTabularNumbers>
-                        {formatWithCommas(budgetAmount)}원
-                      </Text>
-                    </VStack>
-                    <VStack gap={0.5}>
-                      <Text type="supporting" color="secondary">
-                        기지출액
-                      </Text>
-                      <Text weight="bold" hasTabularNumbers>
-                        {formatWithCommas(spentAmount)}원
-                      </Text>
-                    </VStack>
-                    <VStack gap={0.5}>
-                      <Text type="supporting" color="secondary">
-                        지출잔액
-                      </Text>
-                      <Text
-                        weight="bold"
-                        color={structured.isOverBudget ? 'primary' : 'accent'}
-                        hasTabularNumbers
-                      >
-                        {formatWithCommas(structured.balance)}원
-                      </Text>
-                    </VStack>
-                  </Grid>
-                </Card>
+                <MetadataList
+                  columns={3}
+                  orientation="vertical"
+                  label={{ position: 'top' }}
+                >
+                  <MetadataListItem label={settings.budgetLabelStyle}>
+                    <Text weight="semibold" hasTabularNumbers>
+                      {formatWithCommas(budgetAmount)}원
+                    </Text>
+                  </MetadataListItem>
+                  <MetadataListItem label="기지출액">
+                    <Text weight="semibold" hasTabularNumbers>
+                      {formatWithCommas(spentAmount)}원
+                    </Text>
+                  </MetadataListItem>
+                  <MetadataListItem label="지출잔액">
+                    <Text
+                      weight="bold"
+                      color={structured.isOverBudget ? 'primary' : 'accent'}
+                      hasTabularNumbers
+                    >
+                      {formatWithCommas(structured.balance)}원
+                    </Text>
+                  </MetadataListItem>
+                </MetadataList>
 
                 <InputGroup label="소 요 액" size="lg">
                   <TextInput
@@ -499,7 +514,7 @@ export function DraftView({
                 value={draft.templateId || EMPTY_PHRASE_KEY}
                 options={phraseOptions}
                 onChange={handleSelectPhrase}
-                width={210}
+                width={200}
               />
             </HStack>
             <TextArea
@@ -586,7 +601,7 @@ export function DraftView({
                   />
                   <Button
                     label="저장"
-                    icon={<BookmarkPlus size={16} />}
+                    icon={<Icon icon={BookmarkPlus} size="sm" />}
                     variant="secondary"
                     isDisabled={!newPhraseName.trim()}
                     onClick={handleSavePhrase}
@@ -602,7 +617,7 @@ export function DraftView({
                         endContent={
                           <Button
                             label="삭제"
-                            icon={<Trash2 size={14} />}
+                            icon={<Icon icon={Trash2} size="sm" />}
                             variant="destructive"
                             size="sm"
                             onClick={() => {
@@ -620,80 +635,129 @@ export function DraftView({
             </VStack>
           </Collapsible>
         </VStack>
-      </Card>
+      </Section>
+    </VStack>
+  );
 
-      {/* Right: DotumChe 12pt 160% Preview + Actions */}
-      <VStack gap={3}>
-        {structured.isOverBudget && (
-          <Banner
-            status="error"
-            title={`예산을 ${formatWithCommas(overAmount)}원 초과했습니다.`}
-          />
-        )}
-
-        <Grid columns={2} gap={2}>
-          <Button
-            label="서식 복사"
-            icon={<ClipboardCopy size={17} />}
-            variant="primary"
-            size="lg"
-            width="100%"
-            onClick={handleCopyRich}
-          />
-          <Button
-            label="지출 반영"
-            icon={<CheckCircle2 size={17} />}
-            variant="secondary"
-            size="lg"
-            width="100%"
-            isDisabled={!linkedBudget || requiredAmount <= 0n}
-            onClick={handleCommitToExpenses}
-          />
-        </Grid>
-
-        <Card padding={6} className="doc-paper">
-          <article aria-label="기안문 본문 미리보기">
-            {structured.introLines.length > 0 && (
-              <p className="doc-intro">{structured.introLines.join('\n')}</p>
-            )}
-
-            <div className="doc-items">
-              {structured.items.map((item) => (
-                <div key={item.number} className={`doc-item ${item.isBold ? 'bold' : ''}`}>
-                  <span className="doc-item-key">
-                    {item.number}. {item.label}:
-                  </span>
-                  <span className="doc-item-val">{item.content}</span>
-                </div>
-              ))}
-            </div>
-          </article>
-        </Card>
-
-        <HStack justify="end" gap={1} wrap="wrap">
-          <Button
-            label="1~4번만 복사"
-            icon={<ListOrdered size={15} />}
-            variant="ghost"
+  /* Official Astryx `editor` template: Right Live Document Canvas */
+  const canvasPane = (
+    <Layout
+      height="fill"
+      header={
+        <LayoutHeader hasDivider padding={3} className="no-print">
+          <Toolbar
+            label="기안문 복사 및 반영 도구"
             size="sm"
-            onClick={handleCopyFourLines}
+            startContent={
+              <Text type="supporting" color="secondary">
+                돋움체 12pt · 줄 간격 160%
+              </Text>
+            }
+            endContent={
+              <HStack gap={2} align="center" wrap="wrap">
+                <Button
+                  label="1~4번만 복사"
+                  icon={<Icon icon={ListOrdered} size="sm" />}
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleCopyFourLines}
+                />
+                <Button
+                  label="텍스트 복사"
+                  icon={<Icon icon="copy" size="sm" />}
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleCopyPlain}
+                />
+                <Button
+                  label="지출 반영"
+                  icon={<Icon icon="check" size="sm" />}
+                  variant="secondary"
+                  size="sm"
+                  isDisabled={!linkedBudget || requiredAmount <= 0n}
+                  onClick={handleCommitToExpenses}
+                />
+                <Button
+                  label="서식 복사"
+                  icon={<Icon icon="copy" size="sm" />}
+                  variant="primary"
+                  size="sm"
+                  onClick={handleCopyRich}
+                />
+              </HStack>
+            }
           />
-          <Button
-            label="텍스트 복사"
-            icon={<Copy size={15} />}
-            variant="ghost"
-            size="sm"
-            onClick={handleCopyPlain}
-          />
-          <Button
-            label="초기화"
-            icon={<RotateCcw size={15} />}
-            variant="ghost"
-            size="sm"
-            onClick={handleReset}
-          />
-        </HStack>
-      </VStack>
-    </Grid>
+        </LayoutHeader>
+      }
+      content={
+        <LayoutContent padding={0} isScrollable>
+          <VStack padding={8} gap={4} className="editor-canvas">
+            <Center>
+              <VStack gap={4} width="100%" maxWidth={680}>
+                {structured.isOverBudget && (
+                  <Banner
+                    status="error"
+                    title={`예산을 ${formatWithCommas(overAmount)}원 초과했습니다.`}
+                  />
+                )}
+
+                <Card padding={8} elevation="low" className="doc-paper" width="100%">
+                  <article aria-label="기안문 본문 미리보기">
+                    {structured.introLines.length > 0 && (
+                      <p className="doc-intro">{structured.introLines.join('\n')}</p>
+                    )}
+
+                    <div className="doc-items">
+                      {structured.items.map((item) => (
+                        <div key={item.number} className={`doc-item ${item.isBold ? 'bold' : ''}`}>
+                          <span className="doc-item-key">
+                            {item.number}. {item.label}:
+                          </span>
+                          <span className="doc-item-val">{item.content}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </article>
+                </Card>
+              </VStack>
+            </Center>
+          </VStack>
+        </LayoutContent>
+      }
+    />
+  );
+
+  if (isNarrow) {
+    return (
+      <Layout height="fill" padding={0}>
+        <LayoutContent padding={0} isScrollable>
+          <VStack gap={0}>
+            <Section padding={0} dividers={['bottom']}>
+              {editorControls}
+            </Section>
+            {canvasPane}
+          </VStack>
+        </LayoutContent>
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout
+      height="fill"
+      padding={0}
+      start={
+        <LayoutPanel
+          width={420}
+          hasDivider
+          isScrollable
+          padding={0}
+          label="기안문 입력 패널"
+        >
+          {editorControls}
+        </LayoutPanel>
+      }
+      content={canvasPane}
+    />
   );
 }

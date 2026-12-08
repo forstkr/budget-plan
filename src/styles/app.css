@@ -1,19 +1,24 @@
-/* Scoped styles for official Korean document preview (DotumChe 12pt, 160% line-height)
-   and numeric input alignment. All app surfaces, buttons, inputs, and layout use Astryx tokens. */
+/* Scoped styles for full-viewport Astryx Layout shell, official Korean document paper sheet
+   (DotumChe 12pt, 160% line-height), and numeric input alignment. */
 
 @layer astryx-theme {
   html,
   body,
   #root {
-    min-height: 100%;
+    height: 100%;
     font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
       'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   }
 
   .app-theme-root {
-    min-height: 100vh;
+    height: 100%;
     background-color: var(--color-background-body);
     color: var(--color-text-primary);
+  }
+
+  .editor-canvas {
+    min-height: 100%;
+    background-color: var(--color-background-muted);
   }
 
   .doc-paper {
@@ -58,6 +63,10 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
     font-weight: 700;
+  }
+
+  .hidden-file-input {
+    display: none;
   }
 
   @media (max-width: 640px) {

@@ -3,9 +3,10 @@ import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { Divider } from '@astryxdesign/core/Divider';
 import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
+import { Icon } from '@astryxdesign/core/Icon';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Download, FileSpreadsheet, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { Download, FileSpreadsheet, RotateCcw, Trash2 } from 'lucide-react';
 import { useRef, type ChangeEvent } from 'react';
 import type { AppDataSnapshot, AppSettings, BudgetItem, DraftTemplate, ExpenseRecord } from '../types';
 import { exportExpensesToCsv, exportJsonBackup, parseJsonBackup } from '../utils/csvExport';
@@ -95,14 +96,14 @@ export function BackupModal({
         <Grid columns={2} gap={2}>
           <Button
             label="JSON 백업"
-            icon={<Download size={16} />}
+            icon={<Icon icon={Download} size="sm" />}
             variant="primary"
             width="100%"
             onClick={handleExportJson}
           />
           <Button
             label="JSON 복원"
-            icon={<Upload size={16} />}
+            icon={<Icon icon="upload" size="sm" />}
             variant="secondary"
             width="100%"
             onClick={() => fileInputRef.current?.click()}
@@ -111,7 +112,7 @@ export function BackupModal({
 
         <Button
           label="전체 사용 내역 엑셀(CSV) 저장"
-          icon={<FileSpreadsheet size={16} />}
+          icon={<Icon icon={FileSpreadsheet} size="sm" />}
           variant="secondary"
           width="100%"
           isDisabled={expenses.length === 0}
@@ -122,7 +123,7 @@ export function BackupModal({
           ref={fileInputRef}
           type="file"
           accept="application/json,.json"
-          style={{ display: 'none' }}
+          className="hidden-file-input"
           onChange={handleFileChange}
         />
 
@@ -131,7 +132,7 @@ export function BackupModal({
         <HStack justify="between" wrap="wrap" gap={2}>
           <Button
             label="예시 데이터"
-            icon={<RotateCcw size={15} />}
+            icon={<Icon icon={RotateCcw} size="sm" />}
             variant="ghost"
             size="sm"
             onClick={() => {
@@ -143,7 +144,7 @@ export function BackupModal({
           />
           <Button
             label="전체 비우기"
-            icon={<Trash2 size={15} />}
+            icon={<Icon icon={Trash2} size="sm" />}
             variant="destructive"
             size="sm"
             onClick={() => {

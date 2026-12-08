@@ -1,5 +1,5 @@
 import { LayerProvider } from '@astryxdesign/core/Layer';
-import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout';
+import { Layout, LayoutHeader } from '@astryxdesign/core/Layout';
 import { Theme } from '@astryxdesign/core/theme';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -280,8 +280,7 @@ function AppContent({ colorMode, onToggleColorMode }: AppContentProps) {
   return (
     <>
       <Layout
-        height="auto"
-        contentWidth={1080}
+        height="fill"
         header={
           <LayoutHeader hasDivider padding={0}>
             <TopNav
@@ -294,43 +293,39 @@ function AppContent({ colorMode, onToggleColorMode }: AppContentProps) {
           </LayoutHeader>
         }
         content={
-          <LayoutContent isScrollable={false} padding={5}>
-            {activeTab === 'budget' && (
-              <BudgetWorkspace
-                budgets={visibleBudgets}
-                expenses={expenses}
-                selectedBudgetId={selectedBudgetId}
-                selectedFiscalYear={settings.selectedFiscalYear}
-                availableYears={availableYears}
-                onSelectBudget={setSelectedBudgetId}
-                onChangeFiscalYear={(year) => updateSettings({ selectedFiscalYear: year })}
-                onAddBudget={() => setBudgetModalState({ open: true, editing: null })}
-                onEditBudget={(b) => setBudgetModalState({ open: true, editing: b })}
-                onDeleteBudget={handleDeleteBudget}
-                onAddExpense={handleAddExpense}
-                onDeleteExpense={handleDeleteExpense}
-                onOpenDraftForBudget={handleOpenDraftForBudget}
-                onOpenExpenseInDraft={handleOpenExpenseInDraft}
-                onNotify={notify}
-              />
-            )}
-
-            {activeTab === 'draft' && (
-              <DraftView
-                draft={draft}
-                budgets={budgets}
-                spentByBudget={spentByBudget}
-                templates={allTemplates}
-                settings={settings}
-                onChangeDraft={setDraft}
-                onUpdateSettings={updateSettings}
-                onSaveCustomTemplate={handleSaveCustomTemplate}
-                onDeleteCustomTemplate={handleDeleteCustomTemplate}
-                onCommitExpense={handleAddExpense}
-                onNotify={notify}
-              />
-            )}
-          </LayoutContent>
+          activeTab === 'budget' ? (
+            <BudgetWorkspace
+              budgets={visibleBudgets}
+              expenses={expenses}
+              selectedBudgetId={selectedBudgetId}
+              selectedFiscalYear={settings.selectedFiscalYear}
+              availableYears={availableYears}
+              onSelectBudget={setSelectedBudgetId}
+              onChangeFiscalYear={(year) => updateSettings({ selectedFiscalYear: year })}
+              onAddBudget={() => setBudgetModalState({ open: true, editing: null })}
+              onEditBudget={(b) => setBudgetModalState({ open: true, editing: b })}
+              onDeleteBudget={handleDeleteBudget}
+              onAddExpense={handleAddExpense}
+              onDeleteExpense={handleDeleteExpense}
+              onOpenDraftForBudget={handleOpenDraftForBudget}
+              onOpenExpenseInDraft={handleOpenExpenseInDraft}
+              onNotify={notify}
+            />
+          ) : (
+            <DraftView
+              draft={draft}
+              budgets={budgets}
+              spentByBudget={spentByBudget}
+              templates={allTemplates}
+              settings={settings}
+              onChangeDraft={setDraft}
+              onUpdateSettings={updateSettings}
+              onSaveCustomTemplate={handleSaveCustomTemplate}
+              onDeleteCustomTemplate={handleDeleteCustomTemplate}
+              onCommitExpense={handleAddExpense}
+              onNotify={notify}
+            />
+          )
         }
       />
 

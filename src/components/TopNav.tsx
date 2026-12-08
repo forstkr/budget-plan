@@ -1,5 +1,6 @@
 import { Button } from '@astryxdesign/core/Button';
 import { HStack } from '@astryxdesign/core/HStack';
+import { Icon } from '@astryxdesign/core/Icon';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { TopNav as AstryxTopNav, TopNavHeading } from '@astryxdesign/core/TopNav';
 import { Database, Moon, Sun, Wallet } from 'lucide-react';
@@ -25,7 +26,7 @@ export function TopNav({
       label="예산플랜 상단 내비게이션"
       heading={
         <TopNavHeading
-          logo={<Wallet size={20} />}
+          logo={<Icon icon={Wallet} size="md" />}
           heading="예산플랜"
         />
       }
@@ -43,7 +44,7 @@ export function TopNav({
         <HStack gap={1} align="center">
           <Button
             label={colorMode === 'light' ? '다크 모드로 전환' : '라이트 모드로 전환'}
-            icon={colorMode === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+            icon={<Icon icon={colorMode === 'light' ? Moon : Sun} size="sm" />}
             isIconOnly
             variant="ghost"
             size="sm"
@@ -52,7 +53,7 @@ export function TopNav({
           />
           <Button
             label="백업"
-            icon={<Database size={16} />}
+            icon={<Icon icon={Database} size="sm" />}
             variant="ghost"
             size="sm"
             onClick={onOpenBackup}
