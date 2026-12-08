@@ -33,6 +33,13 @@
   --accent-muted: #e8f1ff;
   --accent-text: #1d56d8;
 
+  --commit: #059669;
+  --commit-hover: #047857;
+  --commit-on: #ffffff;
+  --commit-bg: #ecfdf5;
+  --commit-border: #a7f3d0;
+  --commit-text: #065f46;
+
   --error: #dc2626;
   --error-bg: #fef2f2;
   --error-border: #fecaca;
@@ -79,6 +86,13 @@
   --accent-on: #09111f;
   --accent-muted: #1b2b4a;
   --accent-text: #6da3ff;
+
+  --commit: #10b981;
+  --commit-hover: #34d399;
+  --commit-on: #052e1c;
+  --commit-bg: rgba(16, 185, 129, 0.12);
+  --commit-border: rgba(52, 211, 153, 0.3);
+  --commit-text: #6ee7b7;
 
   --error: #f87171;
   --error-bg: rgba(239, 68, 68, 0.14);
@@ -583,12 +597,6 @@ textarea {
 .segmented-item:hover .drag-grip,
 .segmented-item.active .drag-grip {
   opacity: 0.9;
-}
-
-.reorder-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
 }
 
 /* Shared Cards, Dividers, Badges, Banners */
@@ -1307,7 +1315,7 @@ textarea {
   color: var(--text-primary);
   background-color: var(--bg-card);
   padding: 32px;
-  min-height: 440px;
+  min-height: 360px;
 }
 
 .doc-paper .doc-intro {
@@ -1342,6 +1350,113 @@ textarea {
 .doc-item-val {
   white-space: pre-wrap;
   word-break: keep-all;
+}
+
+/* Dedicated Commit Bar Below Draft Paper */
+.commit-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background-color: var(--bg-card);
+  box-shadow: var(--shadow-card);
+  transition: background-color 180ms var(--ease), border-color 180ms var(--ease),
+    box-shadow 180ms var(--ease);
+}
+
+.commit-bar.ready {
+  background-color: var(--commit-bg);
+  border-color: var(--commit-border);
+}
+
+.commit-bar.copied {
+  border-color: var(--commit);
+  box-shadow: 0 0 0 3px var(--commit-bg), var(--shadow-card);
+}
+
+.commit-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.commit-bar-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background-color: var(--bg-muted);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.commit-bar.ready .commit-bar-icon {
+  background-color: var(--commit);
+  color: var(--commit-on);
+}
+
+.commit-bar-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.commit-bar-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.commit-bar.ready .commit-bar-title {
+  color: var(--commit-text);
+}
+
+.commit-bar-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background-color: var(--commit);
+  color: var(--commit-on);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.commit-bar-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.commit-bar.ready .commit-bar-desc {
+  color: var(--commit-text);
+  opacity: 0.88;
+}
+
+.btn-commit {
+  height: 38px;
+  padding: 0 18px;
+  background-color: var(--commit);
+  color: var(--commit-on);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.btn-commit:hover:not(:disabled) {
+  background-color: var(--commit-hover);
 }
 
 /* Modal Dialog */
@@ -1474,6 +1589,15 @@ textarea {
 
   .doc-item {
     grid-template-columns: 6.8em minmax(0, 1fr);
+  }
+
+  .commit-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btn-commit {
+    width: 100%;
   }
 }
 

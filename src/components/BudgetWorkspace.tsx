@@ -1,6 +1,4 @@
 import {
-  ChevronLeft,
-  ChevronRight,
   Download,
   FileText,
   GripVertical,
@@ -70,18 +68,6 @@ export function BudgetWorkspace({
     () => budgets.find((b) => b.id === selectedBudgetId) ?? budgets[0] ?? null,
     [budgets, selectedBudgetId],
   );
-
-  const currentBudgetIndex = useMemo(
-    () => (currentBudget ? budgets.findIndex((b) => b.id === currentBudget.id) : -1),
-    [budgets, currentBudget],
-  );
-
-  const handleMoveSelectedBudget = (delta: -1 | 1) => {
-    if (!currentBudget || currentBudgetIndex === -1) return;
-    const target = budgets[currentBudgetIndex + delta];
-    if (!target) return;
-    onReorderBudgets(currentBudget.id, target.id);
-  };
 
   const handleDragStart = (e: DragEvent<HTMLButtonElement>, budgetId: string) => {
     setDraggingBudgetId(budgetId);
@@ -243,31 +229,6 @@ export function BudgetWorkspace({
               ))}
             </select>
           ) : null}
-
-          {budgets.length > 1 && currentBudget && (
-            <div className="reorder-group" role="group" aria-label="선택한 예산 순서 이동">
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm btn-icon"
-                aria-label="앞으로 이동"
-                title="선택 예산 앞으로 이동"
-                disabled={currentBudgetIndex <= 0}
-                onClick={() => handleMoveSelectedBudget(-1)}
-              >
-                <ChevronLeft size={14} />
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm btn-icon"
-                aria-label="뒤로 이동"
-                title="선택 예산 뒤로 이동"
-                disabled={currentBudgetIndex === -1 || currentBudgetIndex >= budgets.length - 1}
-                onClick={() => handleMoveSelectedBudget(1)}
-              >
-                <ChevronRight size={14} />
-              </button>
-            </div>
-          )}
 
           <button type="button" className="btn btn-secondary btn-sm" onClick={onAddBudget}>
             <Plus size={14} />

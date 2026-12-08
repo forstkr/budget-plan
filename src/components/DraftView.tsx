@@ -1,6 +1,7 @@
 import {
   BookmarkPlus,
   Check,
+  CheckCircle2,
   ChevronDown,
   Copy,
   ListOrdered,
@@ -71,6 +72,7 @@ export function DraftView({
   const [newPhraseName, setNewPhraseName] = useState('');
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isSaveHighlighted, setIsSaveHighlighted] = useState(false);
+  const [hasCopiedBeforeCommit, setHasCopiedBeforeCommit] = useState(false);
   const [connector, setConnector] = useState<PhraseConnectorGeometry | null>(null);
 
   const panelRef = useRef<HTMLElement>(null);
@@ -191,6 +193,9 @@ export function DraftView({
   const handleCopyRich = async () => {
     try {
       const mode = await copyRichDraftToClipboard(renderedInput);
+      if (linkedBudget && requiredAmount > 0n) {
+        setHasCopiedBeforeCommit(true);
+      }
       onNotify(
         mode === 'rich'
           ? '서식 포함(돋움체 12pt · 줄 간격 160%)으로 복사했습니다.'
@@ -210,6 +215,9 @@ export function DraftView({
         budgetLabel: settings.budgetLabelStyle,
       });
       await navigator.clipboard.writeText(text);
+      if (linkedBudget && requiredAmount > 0n) {
+        setHasCopiedBeforeCommit(true);
+      }
       onNotify('1~4번 금액 내역을 복사했습니다.');
     } catch {
       onNotify('복사에 실패했습니다.');
@@ -229,6 +237,7 @@ export function DraftView({
       detailContent: '',
       accountCode: linkedBudget ? linkedBudget.accountCode : '',
     }));
+    setHasCopiedBeforeCommit(false);
     onNotify('입력 내용을 초기화했습니다.');
   };
 
@@ -264,6 +273,7 @@ export function DraftView({
       memo: '',
     });
 
+    setHasCopiedBeforeCommit(false);
     onChangeDraft((prev) => ({ ...prev, requiredAmount: '' }));
   };
 
@@ -725,15 +735,6 @@ export function DraftView({
                 <ListOrdered size={14} />
                 <span>1~4번만 복사</span>
               </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                disabled={!linkedBudget || requiredAmount <= 0n}
-                onClick={handleCommitToExpenses}
-              >
-                <Check size={14} />
-                <span>지출 반영</span>
-              </button>
               <button type="button" className="btn btn-primary btn-sm" onClick={handleCopyRich}>
                 <Copy size={14} />
                 <span>서식 복사</span>
@@ -767,6 +768,54 @@ export function DraftView({
               </div>
             </article>
           </div>
+
+          {linkedBudget && (
+            <div
+              className={[
+                'commit-bar',
+                'no-print',
+                requiredAmount > 0n ? 'ready' : 'idle',
+                hasCopiedBeforeCommit && requiredAmount > 0n ? 'copied' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <div className="commit-bar-info">
+                <span className="commit-bar-icon" aria-hidden="true">
+                  <CheckCircle2 size={18} />
+                </span>
+                <div className="commit-bar-text">
+                  <div className="commit-bar-title">
+                    {requiredAmount > 0n ? (
+                      <>
+                        <span>{formatWithCommas(requiredAmount)}원</span>
+                        <span className="commit-bar-pill">
+                          {hasCopiedBeforeCommit ? '복사 완료 · 미반영' : '미반영'}
+                        </span>
+                      </>
+                    ) : (
+                      <span>지출 내역 반영</span>
+                    )}
+                  </div>
+                  <p className="commit-bar-desc">
+                    {requiredAmount > 0n
+                      ? '반영 버튼을 눌러야 예산 잔액과 지출 내역에 차감됩니다.'
+                      : '소요액을 입력하면 연동된 예산의 지출 내역에 바로 반영할 수 있습니다.'}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-commit"
+                disabled={requiredAmount <= 0n}
+                onClick={handleCommitToExpenses}
+              >
+                <Check size={16} />
+                <span>지출 반영</span>
+              </button>
+            </div>
+          )}
         </section>
       </div>
     </div>
