@@ -11,7 +11,6 @@ export interface PersistedState {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  appendJeong: false,
   budgetLabelStyle: '예 산 액',
   boldRequiredAmount: true,
   selectedFiscalYear: new Date().getFullYear(),
@@ -32,10 +31,6 @@ export function loadPersistedState(): PersistedState | null {
       expenses: parsed.expenses,
       customTemplates: Array.isArray(parsed.customTemplates) ? parsed.customTemplates : [],
       settings: {
-        appendJeong:
-          typeof savedSettings?.appendJeong === 'boolean'
-            ? savedSettings.appendJeong
-            : DEFAULT_SETTINGS.appendJeong,
         budgetLabelStyle:
           savedSettings?.budgetLabelStyle === '사업예산' ||
           savedSettings?.budgetLabelStyle === '예 산 액'

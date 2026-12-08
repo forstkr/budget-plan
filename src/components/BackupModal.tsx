@@ -41,7 +41,7 @@ export function BackupModal({
   };
 
   const handleExportCsv = () => {
-    const filename = exportExpensesToCsv(expenses, budgets, settings.appendJeong);
+    const filename = exportExpensesToCsv(expenses, budgets);
     onNotify(`엑셀(CSV) 저장 완료: ${filename}`);
   };
 

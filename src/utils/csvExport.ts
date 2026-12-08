@@ -15,7 +15,6 @@ function escapeCsvCell(value: string | number): string {
 export function exportExpensesToCsv(
   expenses: ExpenseRecord[],
   budgets: BudgetItem[],
-  appendJeong: boolean,
 ): string {
   const budgetMap = new Map(budgets.map((b) => [b.id, b]));
   const headers = [
@@ -42,7 +41,7 @@ export function exportExpensesToCsv(
       budget ? budget.accountCode : '',
       exp.title,
       exp.amount,
-      formatKoreanCurrency(exp.amount, appendJeong),
+      formatKoreanCurrency(exp.amount),
       exp.vendor,
       exp.paymentMethod,
       exp.status,
@@ -111,7 +110,6 @@ export function parseJsonBackup(rawText: string): AppDataSnapshot {
     expenses: parsed.expenses,
     customTemplates: Array.isArray(parsed.customTemplates) ? parsed.customTemplates : [],
     settings: {
-      appendJeong: parsed.settings?.appendJeong ?? false,
       budgetLabelStyle:
         parsed.settings?.budgetLabelStyle === '사업예산' ? '사업예산' : '예 산 액',
       boldRequiredAmount: parsed.settings?.boldRequiredAmount ?? true,

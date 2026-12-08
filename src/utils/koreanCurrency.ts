@@ -102,16 +102,12 @@ export function numberToKorean(value: number | bigint): string {
 
 /**
  * 공문서 표준 금액 표기 생성
- * 예: 금6,600,000원(금육백육십만원) 또는 금6,600,000원(금육백육십만원정)
+ * 예: 금6,600,000원(금육백육십만원)
  */
-export function formatKoreanCurrency(
-  value: number | bigint,
-  appendJeong = false,
-): string {
-  const suffix = appendJeong ? '원정' : '원';
+export function formatKoreanCurrency(value: number | bigint): string {
   const formattedNum = formatWithCommas(value);
   const koreanStr = numberToKorean(value);
-  return `금${formattedNum}원(금${koreanStr}${suffix})`;
+  return `금${formattedNum}원(금${koreanStr}원)`;
 }
 
 /**
@@ -131,7 +127,6 @@ export function formatFourLineSummary(params: {
   budget: number | bigint;
   spent: number | bigint;
   required: number | bigint;
-  appendJeong: boolean;
   budgetLabel: '예 산 액' | '사업예산';
 }): string {
   const b = typeof params.budget === 'bigint' ? params.budget : BigInt(Math.trunc(params.budget));
@@ -140,9 +135,9 @@ export function formatFourLineSummary(params: {
   const diff = b - s - r;
 
   return [
-    `1. ${params.budgetLabel}: ${formatKoreanCurrency(b, params.appendJeong)}`,
-    `2. 기지출액: ${formatKoreanCurrency(s, params.appendJeong)}`,
-    `3. 소 요 액: ${formatKoreanCurrency(r, params.appendJeong)}`,
-    `4. 지출잔액: ${formatKoreanCurrency(diff, params.appendJeong)}`,
+    `1. ${params.budgetLabel}: ${formatKoreanCurrency(b)}`,
+    `2. 기지출액: ${formatKoreanCurrency(s)}`,
+    `3. 소 요 액: ${formatKoreanCurrency(r)}`,
+    `4. 지출잔액: ${formatKoreanCurrency(diff)}`,
   ].join('\n');
 }

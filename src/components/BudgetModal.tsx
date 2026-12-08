@@ -11,7 +11,6 @@ import {
 interface BudgetModalProps {
   editingBudget: BudgetItem | null;
   defaultFiscalYear: number;
-  appendJeong: boolean;
   onClose: () => void;
   onSave: (data: Omit<BudgetItem, 'id' | 'createdAt' | 'updatedAt'>, editingId?: string) => void;
 }
@@ -19,7 +18,6 @@ interface BudgetModalProps {
 export function BudgetModal({
   editingBudget,
   defaultFiscalYear,
-  appendJeong,
   onClose,
   onSave,
 }: BudgetModalProps) {
@@ -98,7 +96,7 @@ export function BudgetModal({
             </div>
             {parsedAmount !== null && (
               <div className="kor-line num">
-                {formatKoreanCurrency(parsedAmount, appendJeong)}
+                {formatKoreanCurrency(parsedAmount)}
               </div>
             )}
           </div>

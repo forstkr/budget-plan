@@ -17,7 +17,6 @@ const SAMPLE_INPUT: RenderedDraftInput = {
   accountCode:
     '활기찬 행정운영, 정보통신 인프라구축, 행정전산망 유지관리, 201)일반운영비, 01)사무관리비',
   settings: {
-    appendJeong: false,
     budgetLabelStyle: '예 산 액',
     boldRequiredAmount: true,
   },
@@ -53,7 +52,6 @@ describe('draftFormatter', () => {
       detailContent: '',
       accountCode: '',
       settings: {
-        appendJeong: true,
         budgetLabelStyle: '사업예산',
         boldRequiredAmount: true,
       },
@@ -61,8 +59,8 @@ describe('draftFormatter', () => {
 
     const lines = plain.split('\n');
     expect(lines).toHaveLength(4);
-    expect(lines[0]).toBe('1. 사업예산: 금6,600,000원(금육백육십만원정)');
-    expect(lines[3]).toBe('4. 지출잔액: 금1,888,660원(금일백팔십팔만팔천육백육십원정)');
+    expect(lines[0]).toBe('1. 사업예산: 금6,600,000원(금육백육십만원)');
+    expect(lines[3]).toBe('4. 지출잔액: 금1,888,660원(금일백팔십팔만팔천육백육십원)');
   });
 
   it('builds rich HTML pinned to DotumChe 12pt with bold item 3 and no header/attachments', () => {

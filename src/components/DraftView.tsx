@@ -164,7 +164,7 @@ export function DraftView({
 
   const copySingleAmount = async (val: bigint) => {
     try {
-      const text = formatKoreanCurrency(val, settings.appendJeong);
+      const text = formatKoreanCurrency(val);
       await navigator.clipboard.writeText(text);
       onNotify(`복사 완료: ${text}`);
     } catch {
@@ -191,7 +191,6 @@ export function DraftView({
         budget: budgetAmount,
         spent: spentAmount,
         required: requiredAmount,
-        appendJeong: settings.appendJeong,
         budgetLabel: settings.budgetLabelStyle,
       });
       await navigator.clipboard.writeText(text);
@@ -341,7 +340,7 @@ export function DraftView({
                       className="kor-copy-btn num"
                       onClick={() => copySingleAmount(manualBudgetParsed)}
                     >
-                      <span>{formatKoreanCurrency(manualBudgetParsed, settings.appendJeong)}</span>
+                      <span>{formatKoreanCurrency(manualBudgetParsed)}</span>
                       <span className="kor-copy-hint">클릭 복사</span>
                     </button>
                   )}
@@ -367,7 +366,7 @@ export function DraftView({
                       className="kor-copy-btn num"
                       onClick={() => copySingleAmount(manualSpentParsed)}
                     >
-                      <span>{formatKoreanCurrency(manualSpentParsed, settings.appendJeong)}</span>
+                      <span>{formatKoreanCurrency(manualSpentParsed)}</span>
                       <span className="kor-copy-hint">클릭 복사</span>
                     </button>
                   )}
@@ -393,7 +392,7 @@ export function DraftView({
                       className="kor-copy-btn num"
                       onClick={() => copySingleAmount(requiredParsed)}
                     >
-                      <span>{formatKoreanCurrency(requiredParsed, settings.appendJeong)}</span>
+                      <span>{formatKoreanCurrency(requiredParsed)}</span>
                       <span className="kor-copy-hint">클릭 복사</span>
                     </button>
                   )}
@@ -408,7 +407,7 @@ export function DraftView({
                     style={{ background: 'rgba(255, 255, 255, 0.72)' }}
                     onClick={() => copySingleAmount(structured.balance)}
                   >
-                    <span>{formatKoreanCurrency(structured.balance, settings.appendJeong)}</span>
+                    <span>{formatKoreanCurrency(structured.balance)}</span>
                     <span className="kor-copy-hint">클릭 복사</span>
                   </button>
                 </div>
@@ -456,7 +455,7 @@ export function DraftView({
                     onClick={() => copySingleAmount(requiredAmount)}
                   >
                     <span>
-                      {formatKoreanCurrency(requiredAmount, settings.appendJeong)} · 잔액{' '}
+                      {formatKoreanCurrency(requiredAmount)} · 잔액{' '}
                       {formatWithCommas(structured.balance)}원
                     </span>
                     <span className="kor-copy-hint">클릭 복사</span>
@@ -578,15 +577,6 @@ export function DraftView({
                   <option value="사업예산">사업예산</option>
                 </select>
               </div>
-
-              <label className="check-label">
-                <input
-                  type="checkbox"
-                  checked={settings.appendJeong}
-                  onChange={(e) => onUpdateSettings({ appendJeong: e.target.checked })}
-                />
-                <span>한글 금액 뒤에 &apos;정(正)&apos; 붙이기</span>
-              </label>
 
               <label className="check-label">
                 <input

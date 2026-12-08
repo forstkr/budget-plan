@@ -80,7 +80,6 @@ export interface DraftState {
 }
 
 export interface AppSettings {
-  appendJeong: boolean;               // '정(正)' 붙이기 (예: 금일만원정)
   budgetLabelStyle: BudgetLabelStyle; // '예 산 액' vs '사업예산'
   boldRequiredAmount: boolean;        // 3. 소 요 액 굵게 강조
   selectedFiscalYear: number | 'all';

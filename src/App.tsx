@@ -286,7 +286,6 @@ export function App() {
             selectedBudgetId={selectedBudgetId}
             selectedFiscalYear={settings.selectedFiscalYear}
             availableYears={availableYears}
-            appendJeong={settings.appendJeong}
             onSelectBudget={setSelectedBudgetId}
             onChangeFiscalYear={(year) => updateSettings({ selectedFiscalYear: year })}
             onAddBudget={() => setBudgetModalState({ open: true, editing: null })}
@@ -323,7 +322,6 @@ export function App() {
           defaultFiscalYear={
             settings.selectedFiscalYear === 'all' ? CURRENT_YEAR : settings.selectedFiscalYear
           }
-          appendJeong={settings.appendJeong}
           onClose={() => setBudgetModalState({ open: false, editing: null })}
           onSave={handleSaveBudget}
         />

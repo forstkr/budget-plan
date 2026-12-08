@@ -15,7 +15,6 @@ interface BudgetWorkspaceProps {
   selectedBudgetId: string;
   selectedFiscalYear: number | 'all';
   availableYears: number[];
-  appendJeong: boolean;
   onSelectBudget: (id: string) => void;
   onChangeFiscalYear: (year: number | 'all') => void;
   onAddBudget: () => void;
@@ -34,7 +33,6 @@ export function BudgetWorkspace({
   selectedBudgetId,
   selectedFiscalYear,
   availableYears,
-  appendJeong,
   onSelectBudget,
   onChangeFiscalYear,
   onAddBudget,
@@ -104,7 +102,7 @@ export function BudgetWorkspace({
   };
 
   const handleExportCsv = () => {
-    const filename = exportExpensesToCsv(currentExpenses, budgets, appendJeong);
+    const filename = exportExpensesToCsv(currentExpenses, budgets);
     onNotify(`엑셀(CSV) 저장 완료: ${filename}`);
   };
 
@@ -210,19 +208,19 @@ export function BudgetWorkspace({
               <div>
                 <div className="metric-label">예산액</div>
                 <div className="metric-value num">{formatWithCommas(currentBudget.budgetAmount)}원</div>
-                <div className="metric-kor">{formatKoreanCurrency(currentBudget.budgetAmount, appendJeong)}</div>
+                <div className="metric-kor">{formatKoreanCurrency(currentBudget.budgetAmount)}</div>
               </div>
               <div>
                 <div className="metric-label">기지출액 ({currentExpenses.length}건)</div>
                 <div className="metric-value num">{formatWithCommas(spent)}원</div>
-                <div className="metric-kor">{formatKoreanCurrency(spent, appendJeong)}</div>
+                <div className="metric-kor">{formatKoreanCurrency(spent)}</div>
               </div>
               <div>
                 <div className="metric-label">남은 잔액</div>
                 <div className={`metric-value num ${balance < 0 ? 'danger' : 'success'}`}>
                   {formatWithCommas(balance)}원
                 </div>
-                <div className="metric-kor">{formatKoreanCurrency(balance, appendJeong)}</div>
+                <div className="metric-kor">{formatKoreanCurrency(balance)}</div>
               </div>
             </div>
 

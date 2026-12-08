@@ -9,23 +9,23 @@ import {
 
 describe('koreanCurrency', () => {
   it('converts sample official document amounts identically to user image', () => {
-    expect(formatKoreanCurrency(6600000, false)).toBe('금6,600,000원(금육백육십만원)');
-    expect(formatKoreanCurrency(1976340, false)).toBe(
+    expect(formatKoreanCurrency(6600000)).toBe('금6,600,000원(금육백육십만원)');
+    expect(formatKoreanCurrency(1976340)).toBe(
       '금1,976,340원(금일백구십칠만육천삼백사십원)',
     );
-    expect(formatKoreanCurrency(2735000, false)).toBe('금2,735,000원(금이백칠십삼만오천원)');
-    expect(formatKoreanCurrency(1888660, false)).toBe(
+    expect(formatKoreanCurrency(2735000)).toBe('금2,735,000원(금이백칠십삼만오천원)');
+    expect(formatKoreanCurrency(1888660)).toBe(
       '금1,888,660원(금일백팔십팔만팔천육백육십원)',
     );
   });
 
-  it('supports appendJeong option', () => {
-    expect(formatKoreanCurrency(10000, true)).toBe('금10,000원(금일만원정)');
-    expect(formatKoreanCurrency(0, true)).toBe('금0원(금영원정)');
+  it('formats zero and standard amounts without 정 suffix', () => {
+    expect(formatKoreanCurrency(10000)).toBe('금10,000원(금일만원)');
+    expect(formatKoreanCurrency(0)).toBe('금0원(금영원)');
   });
 
   it('handles negative balances and 16-digit BigInt precision', () => {
-    expect(formatKoreanCurrency(-50000, false)).toBe('금-50,000원(금마이너스 오만원)');
+    expect(formatKoreanCurrency(-50000)).toBe('금-50,000원(금마이너스 오만원)');
     const huge = 9007199254740995n; // exceeds Number.MAX_SAFE_INTEGER
     expect(formatWithCommas(huge)).toBe('9,007,199,254,740,995');
     expect(numberToKorean(huge)).toContain('구천칠조');
@@ -43,7 +43,6 @@ describe('koreanCurrency', () => {
       budget: 6600000,
       spent: 1976340,
       required: 2735000,
-      appendJeong: false,
       budgetLabel: '예 산 액',
     });
     expect(out).toBe(

@@ -12,7 +12,7 @@ export interface RenderedDraftInput {
   detailLabel: string;
   detailContent: string;
   accountCode: string;
-  settings: Pick<AppSettings, 'appendJeong' | 'budgetLabelStyle' | 'boldRequiredAmount'>;
+  settings: Pick<AppSettings, 'budgetLabelStyle' | 'boldRequiredAmount'>;
 }
 
 export interface NumberedLine {
@@ -42,31 +42,31 @@ export function buildStructuredDraft(input: RenderedDraftInput): StructuredDraft
   const spent = toBigInt(input.spentAmount);
   const required = toBigInt(input.requiredAmount);
   const balance = budget - spent - required;
-  const { appendJeong, budgetLabelStyle, boldRequiredAmount } = input.settings;
+  const { budgetLabelStyle, boldRequiredAmount } = input.settings;
 
   const items: NumberedLine[] = [
     {
       number: 1,
       label: budgetLabelStyle,
-      content: formatKoreanCurrency(budget, appendJeong),
+      content: formatKoreanCurrency(budget),
       isBold: false,
     },
     {
       number: 2,
       label: '기지출액',
-      content: formatKoreanCurrency(spent, appendJeong),
+      content: formatKoreanCurrency(spent),
       isBold: false,
     },
     {
       number: 3,
       label: '소 요 액',
-      content: formatKoreanCurrency(required, appendJeong),
+      content: formatKoreanCurrency(required),
       isBold: boldRequiredAmount,
     },
     {
       number: 4,
       label: '지출잔액',
-      content: formatKoreanCurrency(balance, appendJeong),
+      content: formatKoreanCurrency(balance),
       isBold: false,
     },
   ];

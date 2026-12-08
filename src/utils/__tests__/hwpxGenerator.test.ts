@@ -13,7 +13,6 @@ const SAMPLE_DRAFT: RenderedDraftInput = {
   detailContent: '붙임 참조',
   accountCode: '활기찬 행정운영, 정보통신 인프라구축, 201)일반운영비, 01)사무관리비',
   settings: {
-    appendJeong: false,
     budgetLabelStyle: '예 산 액',
     boldRequiredAmount: true,
   },
