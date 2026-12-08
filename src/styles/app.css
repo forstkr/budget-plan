@@ -149,7 +149,10 @@
     justify-content: space-between;
   }
 
-  .doc-intro {
+  .doc-paper .doc-intro {
+    font-family: '돋움체', 'DotumChe', '돋움', 'Dotum', monospace, sans-serif;
+    font-size: 12pt;
+    line-height: 1.6;
     margin: 0 0 1.6em 0;
     white-space: pre-wrap;
     color: var(--color-text-primary);
