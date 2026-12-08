@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackupModal } from './components/BackupModal';
 import { BudgetModal } from './components/BudgetModal';
+import { BudgetWorkspace } from './components/BudgetWorkspace';
 import { ConverterView } from './components/ConverterView';
-import { DashboardView } from './components/DashboardView';
 import { DraftView } from './components/DraftView';
-import { ExpenseModal } from './components/ExpenseModal';
-import { ExpensesView } from './components/ExpensesView';
-import { Sidebar } from './components/Sidebar';
 import { Toast } from './components/Toast';
+import { TopNav } from './components/TopNav';
 import { BUILT_IN_TEMPLATES } from './data/defaultTemplates';
 import { createSampleData } from './data/sampleData';
 import type {
@@ -73,31 +71,24 @@ export function App() {
     };
   }, []);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('budget');
   const [budgets, setBudgets] = useState<BudgetItem[]>(initialState.budgets);
   const [expenses, setExpenses] = useState<ExpenseRecord[]>(initialState.expenses);
   const [customTemplates, setCustomTemplates] = useState<DraftTemplate[]>(
     initialState.customTemplates,
   );
   const [settings, setSettings] = useState<AppSettings>(initialState.settings);
+  const [selectedBudgetId, setSelectedBudgetId] = useState<string>(
+    initialState.budgets[0]?.id ?? '',
+  );
   const [draft, setDraft] = useState<DraftState>(() => createInitialDraft(initialState.budgets[0]));
 
-  // Modals & Filters
   const [budgetModalState, setBudgetModalState] = useState<{
     open: boolean;
     editing: BudgetItem | null;
   }>({ open: false, editing: null });
-
-  const [expenseModalState, setExpenseModalState] = useState<{
-    open: boolean;
-    editing: ExpenseRecord | null;
-    defaultBudgetId?: string;
-  }>({ open: false, editing: null });
-
   const [backupModalOpen, setBackupModalOpen] = useState(false);
-  const [expenseBudgetFilter, setExpenseBudgetFilter] = useState('');
 
-  // Toast
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({
     message: '',
     visible: false,
@@ -111,10 +102,9 @@ export function App() {
     }
     toastTimerRef.current = window.setTimeout(() => {
       setToast((prev) => ({ ...prev, visible: false }));
-    }, 2600);
+    }, 2400);
   }, []);
 
-  // Persist to localStorage automatically
   useEffect(() => {
     savePersistedState({
       version: 1,
@@ -125,19 +115,10 @@ export function App() {
     });
   }, [budgets, expenses, customTemplates, settings]);
 
-  // Derived aggregates
   const spentByBudget = useMemo(() => {
     const map: Record<string, number> = {};
     for (const exp of expenses) {
       map[exp.budgetId] = (map[exp.budgetId] ?? 0) + exp.amount;
-    }
-    return map;
-  }, [expenses]);
-
-  const countByBudget = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const exp of expenses) {
-      map[exp.budgetId] = (map[exp.budgetId] ?? 0) + 1;
     }
     return map;
   }, [expenses]);
@@ -153,16 +134,6 @@ export function App() {
     return budgets.filter((b) => b.fiscalYear === settings.selectedFiscalYear);
   }, [budgets, settings.selectedFiscalYear]);
 
-  const visibleTotalBudget = useMemo(
-    () => visibleBudgets.reduce((sum, b) => sum + b.budgetAmount, 0),
-    [visibleBudgets],
-  );
-
-  const visibleTotalSpent = useMemo(
-    () => visibleBudgets.reduce((sum, b) => sum + (spentByBudget[b.id] ?? 0), 0),
-    [visibleBudgets, spentByBudget],
-  );
-
   const allTemplates = useMemo(
     () => [...BUILT_IN_TEMPLATES, ...customTemplates],
     [customTemplates],
@@ -172,7 +143,6 @@ export function App() {
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  // Budget CRUD
   const handleSaveBudget = (
     data: Omit<BudgetItem, 'id' | 'createdAt' | 'updatedAt'>,
     editingId?: string,
@@ -182,11 +152,10 @@ export function App() {
       setBudgets((prev) =>
         prev.map((b) => (b.id === editingId ? { ...b, ...data, updatedAt: now } : b)),
       );
-      // 연동된 기안문의 예산과목도 최신화
       setDraft((prev) =>
         prev.budgetId === editingId ? { ...prev, accountCode: data.accountCode } : prev,
       );
-      notify(`'${data.name}' 예산 정보를 수정했습니다.`);
+      notify(`'${data.name}' 예산을 수정했습니다.`);
     } else {
       const created: BudgetItem = {
         ...data,
@@ -195,49 +164,35 @@ export function App() {
         updatedAt: now,
       };
       setBudgets((prev) => [created, ...prev]);
+      setSelectedBudgetId(created.id);
       if (settings.selectedFiscalYear !== 'all' && settings.selectedFiscalYear !== data.fiscalYear) {
         updateSettings({ selectedFiscalYear: data.fiscalYear });
       }
-      notify(`'${data.name}' 예산을 등록했습니다.`);
+      notify(`'${data.name}' 예산을 추가했습니다.`);
     }
     setBudgetModalState({ open: false, editing: null });
   };
 
   const handleDeleteBudget = (budget: BudgetItem) => {
-    const linkedCount = countByBudget[budget.id] ?? 0;
-    const msg =
-      linkedCount > 0
-        ? `'${budget.name}' 예산과 연결된 사용 내역 ${linkedCount}건이 함께 삭제됩니다. 계속할까요?`
-        : `'${budget.name}' 예산을 삭제할까요?`;
-    if (!window.confirm(msg)) return;
-
-    setBudgets((prev) => prev.filter((b) => b.id !== budget.id));
+    if (!window.confirm(`'${budget.name}' 예산과 연결된 사용 내역을 삭제할까요?`)) return;
+    const remaining = budgets.filter((b) => b.id !== budget.id);
+    setBudgets(remaining);
     setExpenses((prev) => prev.filter((e) => e.budgetId !== budget.id));
+    if (selectedBudgetId === budget.id) {
+      setSelectedBudgetId(remaining[0]?.id ?? '');
+    }
     setDraft((prev) => (prev.budgetId === budget.id ? { ...prev, budgetId: '' } : prev));
-    if (expenseBudgetFilter === budget.id) setExpenseBudgetFilter('');
     notify(`'${budget.name}' 예산을 삭제했습니다.`);
   };
 
-  // Expense CRUD
-  const handleSaveExpense = (
-    data: Omit<ExpenseRecord, 'id' | 'createdAt'>,
-    editingId?: string,
-  ) => {
-    if (editingId) {
-      setExpenses((prev) =>
-        prev.map((e) => (e.id === editingId ? { ...e, ...data } : e)),
-      );
-      notify(`'${data.title}' 지출 내역을 수정했습니다.`);
-    } else {
-      const created: ExpenseRecord = {
-        ...data,
-        id: createId('e'),
-        createdAt: new Date().toISOString(),
-      };
-      setExpenses((prev) => [created, ...prev]);
-      notify(`지출 내역 반영 완료 (${formatWithCommas(data.amount)}원 누적)`);
-    }
-    setExpenseModalState({ open: false, editing: null });
+  const handleAddExpense = (data: Omit<ExpenseRecord, 'id' | 'createdAt'>) => {
+    const created: ExpenseRecord = {
+      ...data,
+      id: createId('e'),
+      createdAt: new Date().toISOString(),
+    };
+    setExpenses((prev) => [created, ...prev]);
+    notify(`${formatWithCommas(data.amount)}원을 사용 내역에 반영했습니다.`);
   };
 
   const handleDeleteExpense = (exp: ExpenseRecord) => {
@@ -245,11 +200,11 @@ export function App() {
       return;
     }
     setExpenses((prev) => prev.filter((e) => e.id !== exp.id));
-    notify('지출 내역을 삭제했습니다.');
+    notify('사용 내역을 삭제했습니다.');
   };
 
-  // Cross-tab workflow helpers
   const handleOpenDraftForBudget = (budget: BudgetItem) => {
+    setSelectedBudgetId(budget.id);
     setDraft((prev) => ({
       ...prev,
       budgetId: budget.id,
@@ -258,12 +213,10 @@ export function App() {
       manualSpentAmount: formatWithCommas(spentByBudget[budget.id] ?? 0),
     }));
     setActiveTab('draft');
-    notify(`'${budget.name}' 예산을 기안문에 연동했습니다.`);
   };
 
   const handleOpenExpenseInDraft = (exp: ExpenseRecord) => {
     const budget = budgets.find((b) => b.id === exp.budgetId);
-    // 해당 지출 이전 시점 기준의 기지출액으로 보기 편하게 직접 입력 모드로도 전환 가능하도록 연동
     setDraft((prev) => ({
       ...prev,
       budgetId: budget?.id ?? '',
@@ -272,12 +225,9 @@ export function App() {
       detailContent: exp.detailText || '붙임 참조',
       accountCode: budget?.accountCode ?? prev.accountCode,
       attachments: exp.attachments.length > 0 ? [...exp.attachments] : ['견적서 1부.'],
-      vendor: exp.vendor,
-      expenseDate: exp.date,
-      paymentMethod: exp.paymentMethod,
     }));
     setActiveTab('draft');
-    notify(`'${exp.title}' 내역을 기안문 편집기로 불러왔습니다.`);
+    notify('선택한 내역을 기안문으로 불러왔습니다.');
   };
 
   const handleSaveCustomTemplate = (tpl: Omit<DraftTemplate, 'id' | 'isBuiltIn'>) => {
@@ -288,12 +238,12 @@ export function App() {
     };
     setCustomTemplates((prev) => [...prev, created]);
     setDraft((prev) => ({ ...prev, templateId: created.id }));
-    notify(`'${created.name}' 커스텀 템플릿을 저장했습니다.`);
+    notify(`'${created.name}' 템플릿을 저장했습니다.`);
   };
 
   const handleDeleteCustomTemplate = (templateId: string) => {
     setCustomTemplates((prev) => prev.filter((t) => t.id !== templateId));
-    notify('커스텀 템플릿을 삭제했습니다.');
+    notify('템플릿을 삭제했습니다.');
   };
 
   const handleRestoreBackup = (snapshot: AppDataSnapshot) => {
@@ -301,6 +251,7 @@ export function App() {
     setExpenses(snapshot.expenses);
     setCustomTemplates(snapshot.customTemplates);
     setSettings(snapshot.settings);
+    setSelectedBudgetId(snapshot.budgets[0]?.id ?? '');
     setDraft(createInitialDraft(snapshot.budgets[0]));
   };
 
@@ -308,8 +259,9 @@ export function App() {
     const sample = createSampleData();
     setBudgets(sample.budgets);
     setExpenses(sample.expenses);
+    setSelectedBudgetId(sample.budgets[0]?.id ?? '');
     setDraft(createInitialDraft(sample.budgets[0]));
-    notify('예시 예산·지출 데이터를 불러왔습니다.');
+    notify('예시 데이터를 불러왔습니다.');
   };
 
   const handleResetAll = () => {
@@ -318,48 +270,38 @@ export function App() {
     setExpenses([]);
     setCustomTemplates([]);
     setSettings(DEFAULT_SETTINGS);
+    setSelectedBudgetId('');
     setDraft(createInitialDraft(undefined));
     notify('모든 데이터를 초기화했습니다.');
   };
 
-  const fiscalYearLabel =
-    settings.selectedFiscalYear === 'all' ? '전체 연도' : `${settings.selectedFiscalYear}년`;
-
   return (
-    <div className="app-shell">
-      <Sidebar
+    <div>
+      <TopNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onOpenBackup={() => setBackupModalOpen(true)}
-        budgetCount={visibleBudgets.length}
-        expenseCount={expenses.length}
-        totalBudget={visibleTotalBudget}
-        totalSpent={visibleTotalSpent}
-        fiscalYearLabel={fiscalYearLabel}
       />
 
-      <main className="main-area">
-        {activeTab === 'dashboard' && (
-          <DashboardView
+      <main>
+        {activeTab === 'budget' && (
+          <BudgetWorkspace
             budgets={visibleBudgets}
             expenses={expenses}
-            spentByBudget={spentByBudget}
-            countByBudget={countByBudget}
+            selectedBudgetId={selectedBudgetId}
             selectedFiscalYear={settings.selectedFiscalYear}
             availableYears={availableYears}
             appendJeong={settings.appendJeong}
+            onSelectBudget={setSelectedBudgetId}
             onChangeFiscalYear={(year) => updateSettings({ selectedFiscalYear: year })}
             onAddBudget={() => setBudgetModalState({ open: true, editing: null })}
-            onEditBudget={(budget) => setBudgetModalState({ open: true, editing: budget })}
+            onEditBudget={(b) => setBudgetModalState({ open: true, editing: b })}
             onDeleteBudget={handleDeleteBudget}
+            onAddExpense={handleAddExpense}
+            onDeleteExpense={handleDeleteExpense}
             onOpenDraftForBudget={handleOpenDraftForBudget}
-            onAddExpenseForBudget={(budget) =>
-              setExpenseModalState({ open: true, editing: null, defaultBudgetId: budget.id })
-            }
-            onViewExpensesForBudget={(budgetId) => {
-              setExpenseBudgetFilter(budgetId);
-              setActiveTab('expenses');
-            }}
+            onOpenExpenseInDraft={handleOpenExpenseInDraft}
+            onNotify={notify}
           />
         )}
 
@@ -374,24 +316,7 @@ export function App() {
             onUpdateSettings={updateSettings}
             onSaveCustomTemplate={handleSaveCustomTemplate}
             onDeleteCustomTemplate={handleDeleteCustomTemplate}
-            onCommitExpense={(exp) => handleSaveExpense(exp)}
-            onNotify={notify}
-          />
-        )}
-
-        {activeTab === 'expenses' && (
-          <ExpensesView
-            budgets={budgets}
-            expenses={expenses}
-            initialBudgetFilter={expenseBudgetFilter}
-            appendJeong={settings.appendJeong}
-            onChangeBudgetFilter={setExpenseBudgetFilter}
-            onAddExpense={(defaultBudgetId) =>
-              setExpenseModalState({ open: true, editing: null, defaultBudgetId })
-            }
-            onEditExpense={(exp) => setExpenseModalState({ open: true, editing: exp })}
-            onDeleteExpense={handleDeleteExpense}
-            onOpenExpenseInDraft={handleOpenExpenseInDraft}
+            onCommitExpense={handleAddExpense}
             onNotify={notify}
           />
         )}
@@ -413,7 +338,7 @@ export function App() {
                 accountCode: found ? found.accountCode : prev.accountCode,
               }));
               setActiveTab('draft');
-              notify('입력한 금액을 기안문 작성 화면으로 전달했습니다.');
+              notify('금액을 기안문으로 전달했습니다.');
             }}
             onNotify={notify}
           />
@@ -424,25 +349,11 @@ export function App() {
         <BudgetModal
           editingBudget={budgetModalState.editing}
           defaultFiscalYear={
-            settings.selectedFiscalYear === 'all'
-              ? CURRENT_YEAR
-              : settings.selectedFiscalYear
+            settings.selectedFiscalYear === 'all' ? CURRENT_YEAR : settings.selectedFiscalYear
           }
           appendJeong={settings.appendJeong}
           onClose={() => setBudgetModalState({ open: false, editing: null })}
           onSave={handleSaveBudget}
-        />
-      )}
-
-      {expenseModalState.open && (
-        <ExpenseModal
-          budgets={budgets}
-          spentByBudget={spentByBudget}
-          editingExpense={expenseModalState.editing}
-          defaultBudgetId={expenseModalState.defaultBudgetId}
-          appendJeong={settings.appendJeong}
-          onClose={() => setExpenseModalState({ open: false, editing: null })}
-          onSave={handleSaveExpense}
         />
       )}
 
@@ -452,7 +363,6 @@ export function App() {
           expenses={expenses}
           customTemplates={customTemplates}
           settings={settings}
-          onUpdateSettings={updateSettings}
           onRestoreBackup={handleRestoreBackup}
           onLoadSampleData={handleLoadSampleData}
           onResetAll={handleResetAll}

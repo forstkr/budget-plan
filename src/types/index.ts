@@ -1,4 +1,4 @@
-export type ActiveTab = 'dashboard' | 'draft' | 'expenses' | 'converter';
+export type ActiveTab = 'budget' | 'draft' | 'converter';
 
 export type BudgetLabelStyle = '예 산 액' | '사업예산';
 
