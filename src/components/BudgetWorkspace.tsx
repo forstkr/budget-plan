@@ -255,10 +255,6 @@ export function BudgetWorkspace({
               <div className={`hero-balance-amount ${isOverBudget ? 'amount-over-budget' : ''}`}>
                 {formatWithCommas(balance)}원
               </div>
-
-              <div className={`balance-korean ${isOverBudget ? 'over' : ''}`}>
-                {formatKoreanCurrency(balance)}
-              </div>
             </div>
 
             <div className="progress-block">

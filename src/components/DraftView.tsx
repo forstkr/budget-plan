@@ -404,44 +404,24 @@ export function DraftView({
               </div>
             </div>
           ) : (
-            <div className="studio-stack">
-              <div className="studio-balance-strip">
-                <div className="studio-balance-row">
-                  <span className="meta-key">지출 후 잔액</span>
-                  <div className="hero-actions">
-                    <span className={`studio-balance-val ${structured.isOverBudget ? 'over' : ''}`}>
-                      {formatWithCommas(structured.balance)}원
-                    </span>
-                    {structured.isOverBudget && <span className="badge-error">초과</span>}
-                  </div>
-                </div>
-                <div className="studio-balance-sub">
-                  <span>예산 {formatWithCommas(budgetAmount)}원</span>
-                  <span>기지출 {formatWithCommas(spentAmount)}원</span>
-                </div>
-              </div>
-
-              <div className="field">
-                <label htmlFor="linked-required" className="field-label">
-                  소요액
-                </label>
-                <div className="input-group">
-                  <input
-                    id="linked-required"
-                    type="text"
-                    inputMode="numeric"
-                    className="input input-lg money-input"
-                    placeholder="0"
-                    value={draft.requiredAmount}
-                    onChange={(e) => handleMoneyInput('requiredAmount', e.target.value)}
-                  />
-                  <span className="input-addon">원</span>
-                </div>
+            <div className="field">
+              <label htmlFor="linked-required" className="field-label">
+                소요액
+              </label>
+              <div className="input-group">
+                <input
+                  id="linked-required"
+                  type="text"
+                  inputMode="numeric"
+                  className="input input-lg money-input"
+                  placeholder="0"
+                  value={draft.requiredAmount}
+                  onChange={(e) => handleMoneyInput('requiredAmount', e.target.value)}
+                />
+                <span className="input-addon">원</span>
               </div>
             </div>
           )}
-
-          <hr className="divider" />
 
           {/* Opening Sentence + Phrase Listbox */}
           <div className="field">
@@ -455,7 +435,9 @@ export function DraftView({
                 value={draft.templateId || EMPTY_PHRASE_KEY}
                 onChange={(e) => handleSelectPhrase(e.target.value)}
               >
-                <option value={EMPTY_PHRASE_KEY}>문구 없음 (직접 입력)</option>
+                <option value={EMPTY_PHRASE_KEY} hidden>
+                  직접 입력
+                </option>
                 {builtInTemplates.map((tpl) => (
                   <option key={tpl.id} value={tpl.id}>
                     {tpl.name}
@@ -482,6 +464,18 @@ export function DraftView({
             />
           </div>
 
+          {/* Expense Title (for committing to expense ledger) */}
+          <label className="field">
+            <span className="field-label">지출 내역명</span>
+            <input
+              type="text"
+              className="input"
+              placeholder="예: PC 유지보수 부품 및 소모품 구입"
+              value={draft.title}
+              onChange={(e) => onChangeDraft((p) => ({ ...p, title: e.target.value }))}
+            />
+          </label>
+
           <hr className="divider" />
 
           {/* Secondary Settings Collapsible */}
@@ -492,20 +486,6 @@ export function DraftView({
             </summary>
 
             <div className="collapsible-body">
-              <label className="field">
-                <span className="field-label">지출 건명</span>
-                <p className="field-desc">
-                  지출 내역에 반영할 때 건명으로만 사용되며 기안문 본문에는 출력되지 않습니다.
-                </p>
-                <input
-                  type="text"
-                  className="input"
-                  placeholder="예: PC 유지보수 부품 및 소모품 구입"
-                  value={draft.title}
-                  onChange={(e) => onChangeDraft((p) => ({ ...p, title: e.target.value }))}
-                />
-              </label>
-
               <div className="grid-2">
                 <label className="field">
                   <span className="field-label">5번 항목명</span>
@@ -669,11 +649,6 @@ export function DraftView({
                 ))}
               </div>
             </article>
-
-            <footer className="doc-paper-footer" aria-hidden="true">
-              <span>서식 규격 · 돋움체 12pt · 줄 간격 160%</span>
-              <span>온나라 · 웹한글 붙여넣기 지원</span>
-            </footer>
           </div>
         </section>
       </div>

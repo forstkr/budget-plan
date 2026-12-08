@@ -1223,9 +1223,6 @@ textarea {
   background-color: var(--bg-card);
   padding: 32px;
   min-height: 440px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
 }
 
 .doc-paper .doc-intro {
@@ -1260,20 +1257,6 @@ textarea {
 .doc-item-val {
   white-space: pre-wrap;
   word-break: keep-all;
-}
-
-.doc-paper-footer {
-  margin-top: 40px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-  font-family: var(--font-sans);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-secondary);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
 }
 
 /* Modal Dialog */
@@ -1407,18 +1390,11 @@ textarea {
   .doc-item {
     grid-template-columns: 6.8em minmax(0, 1fr);
   }
-
-  .doc-paper-footer {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
 }
 
 @media print {
   .no-print,
   .topbar-shell,
-  .doc-paper-footer,
   .toast {
     display: none !important;
   }
