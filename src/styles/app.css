@@ -1,5 +1,5 @@
-/* Scoped styles for full-viewport Astryx Layout shell, Korean CJK typography safety,
-   official Korean document paper sheet (DotumChe 12pt, 160% line-height), and numeric alignment. */
+/* Focused Toss x Linear x Impeccable workspace framing, themed browser surfaces,
+   Korean CJK typography safety, and official DotumChe 12pt (160%) document sheet. */
 
 @layer astryx-theme {
   html,
@@ -10,6 +10,24 @@
       'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
     word-break: keep-all;
     overflow-wrap: anywhere;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Impeccable craft-floor: theme browser surfaces (selection, caret, scrollbars) */
+  ::selection {
+    background-color: var(--color-accent-muted);
+    color: var(--color-text-primary);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--color-accent);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-emphasized) transparent;
   }
 
   .app-theme-root {
@@ -18,22 +36,114 @@
     color: var(--color-text-primary);
   }
 
+  /* Centered top navigation container to prevent wide-screen eye scatter */
+  .topbar-shell {
+    width: 100%;
+    background-color: var(--color-background-surface);
+  }
+
+  .topbar-inner {
+    width: 100%;
+    max-width: 980px;
+    margin-inline: auto;
+  }
+
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background-color: var(--color-accent-muted);
+    color: var(--color-icon-accent);
+  }
+
+  /* Toss-inspired dominant balance numeral (breaks "everything equal" hierarchy) */
+  .hero-balance-amount {
+    font-size: clamp(1.75rem, 3vw, 2.125rem);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-primary);
+  }
+
   .amount-over-budget {
     color: var(--color-text-error);
   }
 
-  .editor-canvas {
-    min-height: 100%;
-    background-color: var(--color-background-muted);
+  /* Tight horizontal inline meta bar (grouped left to prevent eye jump) */
+  .meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px 28px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border);
   }
 
+  .meta-pair {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  /* Centered focused column for BudgetWorkspace (780px inner width) */
+  .workspace-frame {
+    width: 100%;
+    max-width: 820px;
+    margin-inline: auto;
+    padding: 20px;
+  }
+
+  /* Crisp white ledger card wrapper */
+  .surface-card {
+    background-color: var(--color-background-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-container);
+    box-shadow: 0 1px 2px light-dark(rgba(25, 31, 40, 0.04), rgba(0, 0, 0, 0.2)),
+      0 6px 20px light-dark(rgba(25, 31, 40, 0.03), rgba(0, 0, 0, 0.25));
+    transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ledger-card {
+    overflow: hidden;
+  }
+
+  /* Centered focused 2-pane studio for DraftView (eliminates edge-to-edge head turning) */
+  .studio-frame {
+    width: 100%;
+    max-width: 980px;
+    margin-inline: auto;
+    padding: 20px;
+  }
+
+  .studio-grid {
+    display: grid;
+    grid-template-columns: 356px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .studio-balance-strip {
+    padding: 12px 14px;
+    border-radius: var(--radius-element);
+    background-color: var(--color-background-muted);
+    border: 1px solid var(--color-border);
+  }
+
+  /* Official Korean document paper sheet (DotumChe 12pt, 160% line-height) */
   .doc-paper {
     font-family: '돋움체', 'DotumChe', '돋움', 'Dotum', monospace, sans-serif;
     font-size: 12pt;
     line-height: 1.6;
     color: var(--color-text-primary);
     background-color: var(--color-background-card);
-    min-height: 460px;
+    padding: 32px;
+    min-height: 440px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -71,7 +181,7 @@
   }
 
   .doc-paper-footer {
-    margin-top: 48px;
+    margin-top: 40px;
     padding-top: 12px;
     border-top: 1px solid var(--color-border);
     font-family: var(--font-family-body);
@@ -94,11 +204,22 @@
     display: none;
   }
 
-  @media (max-width: 640px) {
-    .doc-paper {
-      min-height: 320px;
+  @media (max-width: 880px) {
+    .studio-frame {
+      padding: 16px;
     }
 
+    .studio-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .doc-paper {
+      min-height: 300px;
+    }
+  }
+
+  @media (max-width: 640px) {
     .doc-item {
       grid-template-columns: 6.8em minmax(0, 1fr);
     }

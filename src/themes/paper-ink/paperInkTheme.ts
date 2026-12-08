@@ -13,30 +13,34 @@ export const paperInkTheme = defineTheme({
     '--font-family-heading': KOREAN_SANS_STACK,
     '--text-body-leading': '1.55',
     '--text-label-leading': '1.45',
-    '--text-heading-1-leading': '1.35',
-    '--text-heading-2-leading': '1.42',
+    '--text-heading-1-leading': '1.32',
+    '--text-heading-2-leading': '1.4',
 
-    // Subtle warm paper-and-ink neutral ramp (quiet for all-day administrative work)
-    '--color-background-body': ['#f6f4ef', '#161513'],
-    '--color-background-surface': ['#fdfcfa', '#1f1d1b'],
-    '--color-background-card': ['#ffffff', '#1b1917'],
-    '--color-background-popover': ['#ffffff', '#22201d'],
-    '--color-background-muted': ['#f1eee8', '#191816'],
+    // Modern Toss x Linear surface ramp: crisp cool mist light + deep obsidian dark
+    '--color-background-body': ['#f3f5f8', '#0f1115'],
+    '--color-background-surface': ['#ffffff', '#15181f'],
+    '--color-background-card': ['#ffffff', '#1a1e26'],
+    '--color-background-popover': ['#ffffff', '#1e232d'],
+    '--color-background-muted': ['#eef1f6', '#13161c'],
 
-    // Charcoal ink text & 8% hairlines
-    '--color-text-primary': ['#1b1917', '#efeae2'],
-    '--color-text-secondary': ['#57524a', '#aba499'],
-    '--color-icon-primary': ['#1b1917', '#efeae2'],
-    '--color-icon-secondary': ['#6e685f', '#9a9389'],
-    '--color-border': ['#1b191714', '#efeae21A'],
-    '--color-border-emphasized': ['#d8d3c9', '#4a4640'],
-    '--color-border-control': ['#8c857b', '#767066'],
+    // High-clarity slate ink text & razor-thin hairlines
+    '--color-text-primary': ['#191f28', '#f2f4f8'],
+    '--color-text-secondary': ['#4e5968', '#94a0b4'],
+    '--color-icon-primary': ['#191f28', '#f2f4f8'],
+    '--color-icon-secondary': ['#6b7684', '#7c889c'],
+    '--color-border': ['#191f2814', '#ffffff14'],
+    '--color-border-emphasized': ['#d5dce6', '#2b313e'],
+    '--color-border-control': ['#c2cbd8', '#3a4252'],
 
-    // Fountain-pen ink blue accent (high contrast on both light and dark modes)
-    '--color-accent': ['#1c4a73', '#7cb0e0'],
-    '--color-on-accent': ['#ffffff', '#111519'],
-    '--color-accent-muted': ['#dce8f3', '#25384b'],
-    '--color-text-accent': ['#19446b', '#8ec0ee'],
-    '--color-icon-accent': ['#19446b', '#8ec0ee'],
+    // Vibrant Toss/Linear cobalt blue accent (WCAG AA/AAA contrast in both modes)
+    '--color-accent': ['#2563eb', '#4f8cff'],
+    '--color-on-accent': ['#ffffff', '#09111f'],
+    '--color-accent-muted': ['#e8f1ff', '#1b2b4a'],
+    '--color-text-accent': ['#1d56d8', '#6da3ff'],
+    '--color-icon-accent': ['#1d56d8', '#6da3ff'],
+
+    // Crisp modern radii
+    '--radius-element': '0.625rem',
+    '--radius-container': '1rem',
   },
 });

@@ -22,44 +22,52 @@ export function TopNav({
   onOpenBackup,
 }: TopNavProps) {
   return (
-    <AstryxTopNav
-      label="예산플랜 상단 내비게이션"
-      heading={
-        <TopNavHeading
-          logo={<Icon icon={Wallet} size="md" />}
-          heading="예산플랜"
+    <div className="topbar-shell">
+      <div className="topbar-inner">
+        <AstryxTopNav
+          label="예산플랜 상단 내비게이션"
+          heading={
+            <TopNavHeading
+              logo={
+                <span className="brand-mark" aria-hidden="true">
+                  <Icon icon={Wallet} size="sm" />
+                </span>
+              }
+              heading="예산플랜"
+            />
+          }
+          centerContent={
+            <TabList
+              value={activeTab}
+              onChange={(val) => onSelectTab(val as ActiveTab)}
+              size="md"
+            >
+              <Tab value="budget" label="예산 · 내역" />
+              <Tab value="draft" label="금액 · 기안문" />
+            </TabList>
+          }
+          endContent={
+            <HStack gap={1} align="center">
+              <Button
+                label={colorMode === 'light' ? '다크 모드로 전환' : '라이트 모드로 전환'}
+                icon={<Icon icon={colorMode === 'light' ? Moon : Sun} size="sm" />}
+                isIconOnly
+                variant="ghost"
+                size="sm"
+                tooltip={colorMode === 'light' ? '다크 모드' : '라이트 모드'}
+                onClick={onToggleColorMode}
+              />
+              <Button
+                label="백업"
+                icon={<Icon icon={Database} size="sm" />}
+                variant="ghost"
+                size="sm"
+                onClick={onOpenBackup}
+              />
+            </HStack>
+          }
         />
-      }
-      centerContent={
-        <TabList
-          value={activeTab}
-          onChange={(val) => onSelectTab(val as ActiveTab)}
-          size="md"
-        >
-          <Tab value="budget" label="예산 · 내역" />
-          <Tab value="draft" label="금액 · 기안문" />
-        </TabList>
-      }
-      endContent={
-        <HStack gap={1} align="center">
-          <Button
-            label={colorMode === 'light' ? '다크 모드로 전환' : '라이트 모드로 전환'}
-            icon={<Icon icon={colorMode === 'light' ? Moon : Sun} size="sm" />}
-            isIconOnly
-            variant="ghost"
-            size="sm"
-            tooltip={colorMode === 'light' ? '다크 모드' : '라이트 모드'}
-            onClick={onToggleColorMode}
-          />
-          <Button
-            label="백업"
-            icon={<Icon icon={Database} size="sm" />}
-            variant="ghost"
-            size="sm"
-            onClick={onOpenBackup}
-          />
-        </HStack>
-      }
-    />
+      </div>
+    </div>
   );
 }
