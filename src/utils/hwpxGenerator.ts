@@ -1,5 +1,4 @@
 import JSZip from 'jszip';
-import type { AppSettings } from '../types';
 import { buildPlainTextDraft, buildStructuredDraft, type RenderedDraftInput } from './draftFormatter';
 
 const HWPX_NAMESPACES = [
@@ -27,18 +26,6 @@ function escapeXml(text: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
-}
-
-function getHangulFontName(font: AppSettings['docFontFamily']): { name: string; familyType: string } {
-  switch (font) {
-    case 'myeongjo':
-      return { name: '함초롬바탕', familyType: 'FCAT_MYUNGJO' };
-    case 'malgun':
-      return { name: '맑은 고딕', familyType: 'FCAT_GOTHIC' };
-    case 'hamchorom':
-    default:
-      return { name: '함초롬돋움', familyType: 'FCAT_GOTHIC' };
-  }
 }
 
 function buildVersionXml(): string {
@@ -135,26 +122,22 @@ function buildContentHpf(title: string, nowIso: string): string {
   );
 }
 
-function buildHeaderXml(fontChoice: AppSettings['docFontFamily']): string {
-  const font = getHangulFontName(fontChoice);
+function buildHeaderXml(): string {
   const langs = ['HANGUL', 'LATIN', 'HANJA', 'JAPANESE', 'OTHER', 'SYMBOL', 'USER'];
 
   const fontfacesXml = langs
     .map(
       (lang) =>
-        `<hh:fontface lang="${lang}" fontCnt="2">` +
-        `<hh:font id="0" face="${escapeXml(font.name)}" type="TTF" isEmbedded="0">` +
-        `<hh:typeInfo familyType="${font.familyType}" weight="6" proportion="4" contrast="0" strokeVariation="1" armStyle="1" letterform="1" midline="1" xHeight="1"/>` +
-        '</hh:font>' +
-        '<hh:font id="1" face="함초롬바탕" type="TTF" isEmbedded="0">' +
-        '<hh:typeInfo familyType="FCAT_MYUNGJO" weight="6" proportion="4" contrast="0" strokeVariation="1" armStyle="1" letterform="1" midline="1" xHeight="1"/>' +
+        `<hh:fontface lang="${lang}" fontCnt="1">` +
+        '<hh:font id="0" face="돋움체" type="TTF" isEmbedded="0">' +
+        '<hh:typeInfo familyType="FCAT_GOTHIC" weight="6" proportion="4" contrast="0" strokeVariation="1" armStyle="1" letterform="1" midline="1" xHeight="1"/>' +
         '</hh:font>' +
         '</hh:fontface>',
     )
     .join('');
 
   const buildCharPr = (id: number, bold: boolean) =>
-    `<hh:charPr id="${id}" height="1100" textColor="#000000" shadeColor="none" useFontSpace="0" useKerning="0" symMark="NONE" borderFillIDRef="2">` +
+    `<hh:charPr id="${id}" height="1200" textColor="#000000" shadeColor="none" useFontSpace="0" useKerning="0" symMark="NONE" borderFillIDRef="2">` +
     '<hh:fontRef hangul="0" latin="0" hanja="0" japanese="0" other="0" symbol="0" user="0"/>' +
     '<hh:ratio hangul="100" latin="100" hanja="100" japanese="100" other="100" symbol="100" user="100"/>' +
     '<hh:spacing hangul="0" latin="0" hanja="0" japanese="0" other="0" symbol="0" user="0"/>' +
@@ -175,7 +158,6 @@ function buildHeaderXml(fontChoice: AppSettings['docFontFamily']): string {
     next: number;
     lineSpacing: number;
     borderFillId: number;
-    borderOffsetBottom?: number;
   }) => {
     const marginBlock =
       '<hh:margin>' +
@@ -201,7 +183,7 @@ function buildHeaderXml(fontChoice: AppSettings['docFontFamily']): string {
       marginBlock +
       '</hp:default>' +
       '</hp:switch>' +
-      `<hh:border borderFillIDRef="${opts.borderFillId}" offsetLeft="0" offsetRight="0" offsetTop="0" offsetBottom="${opts.borderOffsetBottom ?? 0}" connect="0" ignoreMargin="0"/>` +
+      `<hh:border borderFillIDRef="${opts.borderFillId}" offsetLeft="0" offsetRight="0" offsetTop="0" offsetBottom="0" connect="0" ignoreMargin="0"/>` +
       '</hh:paraPr>'
     );
   };
@@ -212,7 +194,7 @@ function buildHeaderXml(fontChoice: AppSettings['docFontFamily']): string {
     '<hh:beginNum page="1" footnote="1" endnote="1" pic="1" tbl="1" equation="1"/>' +
     '<hh:refList>' +
     `<hh:fontfaces itemCnt="${langs.length}">${fontfacesXml}</hh:fontfaces>` +
-    '<hh:borderFills itemCnt="3">' +
+    '<hh:borderFills itemCnt="2">' +
     // 1: 페이지 기본 테두리(없음)
     '<hh:borderFill id="1" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0">' +
     '<hh:slash type="NONE" Crooked="0" isCounter="0"/>' +
@@ -234,17 +216,6 @@ function buildHeaderXml(fontChoice: AppSettings['docFontFamily']): string {
     '<hh:diagonal type="SOLID" width="0.1 mm" color="#000000"/>' +
     '<hc:fillBrush><hc:winBrush faceColor="none" hatchColor="#999999" alpha="0"/></hc:fillBrush>' +
     '</hh:borderFill>' +
-    // 3: 제목 하단 구분선 (0.4mm 실선)
-    '<hh:borderFill id="3" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0">' +
-    '<hh:slash type="NONE" Crooked="0" isCounter="0"/>' +
-    '<hh:backSlash type="NONE" Crooked="0" isCounter="0"/>' +
-    '<hh:leftBorder type="NONE" width="0.1 mm" color="#000000"/>' +
-    '<hh:rightBorder type="NONE" width="0.1 mm" color="#000000"/>' +
-    '<hh:topBorder type="NONE" width="0.1 mm" color="#000000"/>' +
-    '<hh:bottomBorder type="SOLID" width="0.4 mm" color="#000000"/>' +
-    '<hh:diagonal type="NONE" width="0.1 mm" color="#000000"/>' +
-    '<hc:fillBrush><hc:winBrush faceColor="none" hatchColor="#999999" alpha="0"/></hc:fillBrush>' +
-    '</hh:borderFill>' +
     '</hh:borderFills>' +
     '<hh:charProperties itemCnt="2">' +
     buildCharPr(0, false) +
@@ -258,25 +229,14 @@ function buildHeaderXml(fontChoice: AppSettings['docFontFamily']): string {
     '<hh:paraHead start="1" level="1" align="LEFT" useInstWidth="1" autoIndent="1" widthAdjust="0" textOffsetType="PERCENT" textOffset="50" numFormat="DIGIT" charPrIDRef="4294967295" checkable="0">^1.</hh:paraHead>' +
     '</hh:numbering>' +
     '</hh:numberings>' +
-    '<hh:paraProperties itemCnt="3">' +
+    '<hh:paraProperties itemCnt="2">' +
     // 0: 기본 문단
     buildParaPr({ id: 0, left: 0, intent: 0, prev: 0, next: 0, lineSpacing: 160, borderFillId: 2 }) +
-    // 1: 제목 문단 (하단 구분선)
+    // 1: 번호 항목 문단 (12pt 고정폭 돋움체 내어쓰기 적용 — 긴 예산과목 줄바꿈 정렬)
     buildParaPr({
       id: 1,
-      left: 0,
-      intent: 0,
-      prev: 0,
-      next: 400,
-      lineSpacing: 160,
-      borderFillId: 3,
-      borderOffsetBottom: 300,
-    }) +
-    // 2: 번호 항목 문단 (내어쓰기 적용 — 긴 예산과목 줄바꿈 정렬)
-    buildParaPr({
-      id: 2,
-      left: 6900,
-      intent: -6900,
+      left: 7400,
+      intent: -7400,
       prev: 0,
       next: 120,
       lineSpacing: 160,
@@ -370,18 +330,13 @@ function buildSection0Xml(paragraphs: HwpxParagraphSpec[]): string {
 }
 
 /**
- * 기안문 데이터를 KS X 6101 표준 HWPX(ZIP+XML) Uint8Array로 생성
+ * 기안문 본문(돋움체 12pt)을 KS X 6101 표준 HWPX(ZIP+XML) Uint8Array로 생성
  */
 export async function generateDraftHwpxBytes(input: RenderedDraftInput): Promise<Uint8Array> {
   const doc = buildStructuredDraft(input);
   const paragraphs: HwpxParagraphSpec[] = [];
 
-  // 1. 공문서 헤더 (수신 / 경유 / 제목 + 하단 구분선)
-  paragraphs.push({ text: `수신  ${doc.recipient}`, paraPrId: 0, charPrId: 0 });
-  paragraphs.push({ text: doc.via ? `(경유)  ${doc.via}` : '(경유)', paraPrId: 0, charPrId: 0 });
-  paragraphs.push({ text: `제목  ${doc.title}`, paraPrId: 1, charPrId: 0 });
-
-  // 2. 본문 서두
+  // 1. 본문 첫 문장 (입력값이 있을 때만 출력)
   if (doc.introLines.length > 0) {
     for (const line of doc.introLines) {
       paragraphs.push({ text: line, paraPrId: 0, charPrId: 0 });
@@ -389,26 +344,19 @@ export async function generateDraftHwpxBytes(input: RenderedDraftInput): Promise
     paragraphs.push({ text: '', paraPrId: 0, charPrId: 0 });
   }
 
-  // 3. 번호 항목 (1. 예 산 액 ~ 6. 예산과목 ~ 추가항목)
+  // 2. 번호 항목 (1. 예 산 액 ~ 6. 예산과목)
   for (const item of doc.items) {
     const contentLines = item.content.split('\n');
     const charPrId = item.isBold ? 1 : 0;
     const firstLine = `${item.number}. ${item.label}: ${contentLines[0] ?? ''}`;
-    paragraphs.push({ text: firstLine, paraPrId: 2, charPrId });
+    paragraphs.push({ text: firstLine, paraPrId: 1, charPrId });
     for (let i = 1; i < contentLines.length; i += 1) {
-      paragraphs.push({ text: contentLines[i], paraPrId: 2, charPrId });
+      paragraphs.push({ text: contentLines[i], paraPrId: 1, charPrId });
     }
   }
 
-  paragraphs.push({ text: '', paraPrId: 0, charPrId: 0 });
-
-  // 4. 붙임 ... 끝.
-  for (const line of doc.attachmentLines) {
-    paragraphs.push({ text: line, paraPrId: 0, charPrId: 0 });
-  }
-
   const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-  const previewText = buildPlainTextDraft(input, true);
+  const previewText = buildPlainTextDraft(input);
 
   const zip = new JSZip();
   // OCF 표준: mimetype은 반드시 압축 없이(STORE) 최상위 첫 항목으로 저장
@@ -419,7 +367,7 @@ export async function generateDraftHwpxBytes(input: RenderedDraftInput): Promise
   zip.file('META-INF/manifest.xml', buildManifestXml(), { compression: 'DEFLATE' });
   zip.file('META-INF/container.rdf', buildContainerRdf(), { compression: 'DEFLATE' });
   zip.file('Contents/content.hpf', buildContentHpf(doc.title, nowIso), { compression: 'DEFLATE' });
-  zip.file('Contents/header.xml', buildHeaderXml(input.settings.docFontFamily), {
+  zip.file('Contents/header.xml', buildHeaderXml(), {
     compression: 'DEFLATE',
   });
   zip.file('Contents/section0.xml', buildSection0Xml(paragraphs), { compression: 'DEFLATE' });

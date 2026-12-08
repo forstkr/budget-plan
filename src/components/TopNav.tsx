@@ -9,8 +9,7 @@ interface TopNavProps {
 
 const TABS: { id: ActiveTab; label: string }[] = [
   { id: 'budget', label: '예산 · 내역' },
-  { id: 'draft', label: '기안문' },
-  { id: 'converter', label: '금액 변환' },
+  { id: 'draft', label: '금액 · 기안문' },
 ];
 
 export function TopNav({ activeTab, onSelectTab, onOpenBackup }: TopNavProps) {

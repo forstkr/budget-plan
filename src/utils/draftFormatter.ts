@@ -1,20 +1,18 @@
-import type { AppSettings, ExtraDraftItem } from '../types';
+import type { AppSettings } from '../types';
 import { formatKoreanCurrency } from './koreanCurrency';
 
+export const DOC_FONT_FAMILY = "'돋움체', 'DotumChe', '돋움', 'Dotum', monospace, sans-serif";
+
 export interface RenderedDraftInput {
-  recipient: string;
-  via: string;
-  title: string;
+  title?: string;
   introText: string;
-  budgetAmount: number;
-  spentAmount: number;
-  requiredAmount: number;
+  budgetAmount: number | bigint;
+  spentAmount: number | bigint;
+  requiredAmount: number | bigint;
   detailLabel: string;
   detailContent: string;
   accountCode: string;
-  extraItems: ExtraDraftItem[];
-  attachments: string[];
-  settings: Pick<AppSettings, 'appendJeong' | 'budgetLabelStyle' | 'boldRequiredAmount' | 'docFontFamily'>;
+  settings: Pick<AppSettings, 'appendJeong' | 'budgetLabelStyle' | 'boldRequiredAmount'>;
 }
 
 export interface NumberedLine {
@@ -25,40 +23,44 @@ export interface NumberedLine {
 }
 
 export interface StructuredDraft {
-  recipient: string;
-  via: string;
   title: string;
   introLines: string[];
   items: NumberedLine[];
-  attachmentLines: string[];
-  balance: number;
+  balance: bigint;
   isOverBudget: boolean;
 }
 
+function toBigInt(value: number | bigint): bigint {
+  return typeof value === 'bigint' ? value : BigInt(Math.trunc(value));
+}
+
 /**
- * 예산과목 등 긴 문장을 공문서 줄바꿈 보기 좋게 분리할 때 사용
+ * 기안문 본문 전용 구조 생성 (본문 첫 문장 + 1. 예 산 액 ~ 6. 예산과목)
  */
 export function buildStructuredDraft(input: RenderedDraftInput): StructuredDraft {
-  const balance = input.budgetAmount - input.spentAmount - input.requiredAmount;
+  const budget = toBigInt(input.budgetAmount);
+  const spent = toBigInt(input.spentAmount);
+  const required = toBigInt(input.requiredAmount);
+  const balance = budget - spent - required;
   const { appendJeong, budgetLabelStyle, boldRequiredAmount } = input.settings;
 
   const items: NumberedLine[] = [
     {
       number: 1,
       label: budgetLabelStyle,
-      content: formatKoreanCurrency(input.budgetAmount, appendJeong),
+      content: formatKoreanCurrency(budget, appendJeong),
       isBold: false,
     },
     {
       number: 2,
       label: '기지출액',
-      content: formatKoreanCurrency(input.spentAmount, appendJeong),
+      content: formatKoreanCurrency(spent, appendJeong),
       isBold: false,
     },
     {
       number: 3,
       label: '소 요 액',
-      content: formatKoreanCurrency(input.requiredAmount, appendJeong),
+      content: formatKoreanCurrency(required, appendJeong),
       isBold: boldRequiredAmount,
     },
     {
@@ -89,84 +91,29 @@ export function buildStructuredDraft(input: RenderedDraftInput): StructuredDraft
     });
   }
 
-  for (const extra of input.extraItems) {
-    if (extra.label.trim() || extra.content.trim()) {
-      items.push({
-        number: nextNum++,
-        label: extra.label.trim() || '기타사항',
-        content: extra.content.trim(),
-        isBold: false,
-      });
-    }
-  }
-
-  const cleanedAttachments = input.attachments
-    .map((a) => a.trim())
-    .filter((a) => a.length > 0);
-
-  const attachmentLines = formatOfficialAttachments(cleanedAttachments);
-
-  const introLines = input.introText
-    .split('\n')
-    .map((line) => line.trimEnd())
-    .filter((line, idx, arr) => !(idx === arr.length - 1 && line === ''));
+  const trimmedIntro = input.introText.trim();
+  const introLines = trimmedIntro
+    ? input.introText
+        .split('\n')
+        .map((line) => line.trimEnd())
+        .filter((line, idx, arr) => !(idx === arr.length - 1 && line === ''))
+    : [];
 
   return {
-    recipient: input.recipient.trim() || '내부결재',
-    via: input.via.trim(),
-    title: input.title.trim() || '제목 없음',
+    title: input.title?.trim() || '기안문',
     introLines,
     items,
-    attachmentLines,
     balance,
-    isOverBudget: balance < 0,
+    isOverBudget: balance < 0n,
   };
 }
 
 /**
- * 행정업무의 운영 및 혁신에 관한 규정(공문서 작성 기준)에 따른 '붙임' 표기
- * - 0개: '끝.'
- * - 1개: '붙임  견적서 1부.  끝.'
- * - 2개 이상:
- *   '붙임  1. 견적서 1부.'
- *   '      2. 구입내역서 1부.  끝.'
+ * 순수 텍스트 기안문 본문 포맷 (온나라/메모장/이메일 붙여넣기용)
  */
-export function formatOfficialAttachments(attachments: string[]): string[] {
-  if (attachments.length === 0) {
-    return ['끝.'];
-  }
-
-  const ensurePeriod = (text: string) =>
-    text.endsWith('.') ? text : `${text}.`;
-
-  if (attachments.length === 1) {
-    return [`붙임  ${ensurePeriod(attachments[0])}  끝.`];
-  }
-
-  return attachments.map((item, idx) => {
-    const normalized = ensurePeriod(item);
-    const isLast = idx === attachments.length - 1;
-    const suffix = isLast ? '  끝.' : '';
-    if (idx === 0) {
-      return `붙임  1. ${normalized}${suffix}`;
-    }
-    return `      ${idx + 1}. ${normalized}${suffix}`;
-  });
-}
-
-/**
- * 순수 텍스트 공문서 포맷 (온나라/메모장/이메일 붙여넣기용)
- */
-export function buildPlainTextDraft(input: RenderedDraftInput, includeHeader = true): string {
+export function buildPlainTextDraft(input: RenderedDraftInput): string {
   const doc = buildStructuredDraft(input);
   const lines: string[] = [];
-
-  if (includeHeader) {
-    lines.push(`수신  ${doc.recipient}`);
-    lines.push(doc.via ? `(경유)  ${doc.via}` : '(경유)');
-    lines.push(`제목  ${doc.title}`);
-    lines.push('────────────────────────────────────────');
-  }
 
   if (doc.introLines.length > 0) {
     lines.push(...doc.introLines);
@@ -187,9 +134,6 @@ export function buildPlainTextDraft(input: RenderedDraftInput, includeHeader = t
     }
   }
 
-  lines.push('');
-  lines.push(...doc.attachmentLines);
-
   return lines.join('\n');
 }
 
@@ -202,36 +146,15 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function getFontStack(font: AppSettings['docFontFamily']): string {
-  switch (font) {
-    case 'myeongjo':
-      return '"함초롬바탕", "휴먼명조", "Batang", serif';
-    case 'malgun':
-      return '"맑은 고딕", "Malgun Gothic", sans-serif';
-    case 'hamchorom':
-    default:
-      return '"함초롬돋움", "맑은 고딕", "Malgun Gothic", sans-serif';
-  }
-}
-
 /**
- * 서식 포함 HTML 생성 (ClipboardItem text/html로 온나라·한글·Word에 굵은 글씨 유지 붙여넣기)
+ * 서식 포함 HTML 생성 (돋움체 12pt 고정, 3번 소요액 볼드 유지)
  */
-export function buildRichHtmlDraft(input: RenderedDraftInput, includeHeader = true): string {
+export function buildRichHtmlDraft(input: RenderedDraftInput): string {
   const doc = buildStructuredDraft(input);
-  const fontStack = getFontStack(input.settings.docFontFamily);
-
-  const headerHtml = includeHeader
-    ? `<div style="margin-bottom:10pt;padding-bottom:6pt;border-bottom:1px solid #000000;">
-  <p style="margin:0 0 3pt 0;">수신&nbsp;&nbsp;${escapeHtml(doc.recipient)}</p>
-  <p style="margin:0 0 3pt 0;">(경유)${doc.via ? `&nbsp;&nbsp;${escapeHtml(doc.via)}` : ''}</p>
-  <p style="margin:0;">제목&nbsp;&nbsp;${escapeHtml(doc.title)}</p>
-</div>`
-    : '';
 
   const introHtml =
     doc.introLines.length > 0
-      ? `<p style="margin:0 0 12pt 0;">${doc.introLines.map(escapeHtml).join('<br/>')}</p>`
+      ? `<p style="margin:0 0 12pt 0;">${doc.introLines.map(escapeHtml).join('<br/>')}</p>\n`
       : '';
 
   const itemsHtml = doc.items
@@ -245,18 +168,9 @@ export function buildRichHtmlDraft(input: RenderedDraftInput, includeHeader = tr
     })
     .join('\n');
 
-  const attachHtml = doc.attachmentLines
-    .map((line) => `<p style="margin:0 0 2pt 0;">${escapeHtml(line).replace(/  /g, '&nbsp;&nbsp;')}</p>`)
-    .join('\n');
-
-  return `<div style="font-family:${fontStack};font-size:11pt;line-height:1.65;color:#000000;">
-${headerHtml}
-${introHtml}
-<div style="margin-bottom:14pt;">
+  return `<div style="font-family: ${DOC_FONT_FAMILY}; font-size: 12pt; line-height: 1.65; color: #000000;">
+${introHtml}<div>
 ${itemsHtml}
-</div>
-<div>
-${attachHtml}
 </div>
 </div>`;
 }
@@ -266,10 +180,9 @@ ${attachHtml}
  */
 export async function copyRichDraftToClipboard(
   input: RenderedDraftInput,
-  includeHeader = true,
 ): Promise<'rich' | 'plain'> {
-  const plain = buildPlainTextDraft(input, includeHeader);
-  const html = buildRichHtmlDraft(input, includeHeader);
+  const plain = buildPlainTextDraft(input);
+  const html = buildRichHtmlDraft(input);
 
   if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
     try {

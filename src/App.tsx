@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackupModal } from './components/BackupModal';
 import { BudgetModal } from './components/BudgetModal';
 import { BudgetWorkspace } from './components/BudgetWorkspace';
-import { ConverterView } from './components/ConverterView';
 import { DraftView } from './components/DraftView';
 import { Toast } from './components/Toast';
 import { TopNav } from './components/TopNav';
@@ -32,8 +31,6 @@ function createInitialDraft(defaultBudget?: BudgetItem): DraftState {
   return {
     templateId: tpl.id,
     budgetId: defaultBudget?.id ?? '',
-    recipient: tpl.recipient,
-    via: tpl.via,
     title: tpl.titleTemplate,
     introText: tpl.introText,
     manualBudgetAmount: defaultBudget ? formatWithCommas(defaultBudget.budgetAmount) : '6,600,000',
@@ -42,8 +39,6 @@ function createInitialDraft(defaultBudget?: BudgetItem): DraftState {
     detailLabel: tpl.detailLabel,
     detailContent: tpl.detailDefault,
     accountCode: defaultBudget?.accountCode ?? '',
-    extraItems: [],
-    attachments: [...tpl.attachments],
     vendor: '',
     expenseDate: new Date().toISOString().slice(0, 10),
     paymentMethod: '법인카드',
@@ -224,7 +219,6 @@ export function App() {
       requiredAmount: formatWithCommas(exp.amount),
       detailContent: exp.detailText || '붙임 참조',
       accountCode: budget?.accountCode ?? prev.accountCode,
-      attachments: exp.attachments.length > 0 ? [...exp.attachments] : ['견적서 1부.'],
     }));
     setActiveTab('draft');
     notify('선택한 내역을 기안문으로 불러왔습니다.');
@@ -317,29 +311,6 @@ export function App() {
             onSaveCustomTemplate={handleSaveCustomTemplate}
             onDeleteCustomTemplate={handleDeleteCustomTemplate}
             onCommitExpense={handleAddExpense}
-            onNotify={notify}
-          />
-        )}
-
-        {activeTab === 'converter' && (
-          <ConverterView
-            budgets={budgets}
-            spentByBudget={spentByBudget}
-            settings={settings}
-            onUpdateSettings={updateSettings}
-            onSendToDraft={({ budgetId, manualBudgetAmount, manualSpentAmount, requiredAmount }) => {
-              const found = budgets.find((b) => b.id === budgetId);
-              setDraft((prev) => ({
-                ...prev,
-                budgetId,
-                manualBudgetAmount,
-                manualSpentAmount,
-                requiredAmount,
-                accountCode: found ? found.accountCode : prev.accountCode,
-              }));
-              setActiveTab('draft');
-              notify('금액을 기안문으로 전달했습니다.');
-            }}
             onNotify={notify}
           />
         )}

@@ -1,4 +1,4 @@
-export type ActiveTab = 'budget' | 'draft' | 'converter';
+export type ActiveTab = 'budget' | 'draft';
 
 export type BudgetLabelStyle = '예 산 액' | '사업예산';
 
@@ -53,42 +53,37 @@ export interface DraftTemplate {
   name: string;
   category: string;
   isBuiltIn: boolean;
-  recipient: string;
-  via: string;
+  recipient?: string;
+  via?: string;
   titleTemplate: string;
   introText: string;
   detailLabel: string;     // 예: 구입내역, 수리내역, 집행내역, 용역내역, 출장내역
   detailDefault: string;   // 예: 붙임 참조
-  attachments: string[];   // 예: ['견적서 1부.']
-  extraItems: Omit<ExtraDraftItem, 'id'>[];
+  attachments?: string[];
+  extraItems?: Omit<ExtraDraftItem, 'id'>[];
 }
 
 export interface DraftState {
   templateId: string;
-  budgetId: string;        // '' 이면 직접 입력 모드
-  recipient: string;       // 수신 (기본: 내부결재)
-  via: string;             // 경유 (빈 문자열이면 '(경유)'만 표기)
-  title: string;           // 제목
-  introText: string;       // 본문 서두 문장
+  budgetId: string;        // '' 이면 직접 입력 (금액 변환) 모드
+  title: string;           // 지출 건명 (지출 반영 및 HWPX 파일명 전용, 본문 미출력)
+  introText: string;       // 본문 서두 문장 (비어 있으면 생략)
   manualBudgetAmount: string;
   manualSpentAmount: string;
   requiredAmount: string;  // 소요액
   detailLabel: string;     // 5번 항목 라벨 (예: 구입내역)
   detailContent: string;   // 5번 항목 내용 (예: 붙임 참조)
   accountCode: string;     // 6번 예산과목
-  extraItems: ExtraDraftItem[];
-  attachments: string[];
   vendor: string;          // 지출 반영용 거래처(선택)
   expenseDate: string;     // 지출 반영용 일자
   paymentMethod: PaymentMethod;
 }
 
 export interface AppSettings {
-  appendJeong: boolean;           // '정(正)' 붙이기 (예: 금일만원정)
+  appendJeong: boolean;               // '정(正)' 붙이기 (예: 금일만원정)
   budgetLabelStyle: BudgetLabelStyle; // '예 산 액' vs '사업예산'
-  boldRequiredAmount: boolean;    // 3. 소 요 액 굵게 강조
+  boldRequiredAmount: boolean;        // 3. 소 요 액 굵게 강조
   selectedFiscalYear: number | 'all';
-  docFontFamily: 'hamchorom' | 'malgun' | 'myeongjo';
 }
 
 export interface AppDataSnapshot {

@@ -112,10 +112,10 @@ export function parseJsonBackup(rawText: string): AppDataSnapshot {
     customTemplates: Array.isArray(parsed.customTemplates) ? parsed.customTemplates : [],
     settings: {
       appendJeong: parsed.settings?.appendJeong ?? false,
-      budgetLabelStyle: parsed.settings?.budgetLabelStyle ?? '예 산 액',
+      budgetLabelStyle:
+        parsed.settings?.budgetLabelStyle === '사업예산' ? '사업예산' : '예 산 액',
       boldRequiredAmount: parsed.settings?.boldRequiredAmount ?? true,
       selectedFiscalYear: parsed.settings?.selectedFiscalYear ?? new Date().getFullYear(),
-      docFontFamily: parsed.settings?.docFontFamily ?? 'hamchorom',
     },
   };
 }

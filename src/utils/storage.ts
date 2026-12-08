@@ -15,7 +15,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   budgetLabelStyle: '예 산 액',
   boldRequiredAmount: true,
   selectedFiscalYear: new Date().getFullYear(),
-  docFontFamily: 'hamchorom',
 };
 
 export function loadPersistedState(): PersistedState | null {
@@ -26,14 +25,31 @@ export function loadPersistedState(): PersistedState | null {
     if (!parsed || !Array.isArray(parsed.budgets) || !Array.isArray(parsed.expenses)) {
       return null;
     }
+    const savedSettings = parsed.settings;
     return {
       version: parsed.version ?? 1,
       budgets: parsed.budgets,
       expenses: parsed.expenses,
       customTemplates: Array.isArray(parsed.customTemplates) ? parsed.customTemplates : [],
       settings: {
-        ...DEFAULT_SETTINGS,
-        ...(parsed.settings ?? {}),
+        appendJeong:
+          typeof savedSettings?.appendJeong === 'boolean'
+            ? savedSettings.appendJeong
+            : DEFAULT_SETTINGS.appendJeong,
+        budgetLabelStyle:
+          savedSettings?.budgetLabelStyle === '사업예산' ||
+          savedSettings?.budgetLabelStyle === '예 산 액'
+            ? savedSettings.budgetLabelStyle
+            : DEFAULT_SETTINGS.budgetLabelStyle,
+        boldRequiredAmount:
+          typeof savedSettings?.boldRequiredAmount === 'boolean'
+            ? savedSettings.boldRequiredAmount
+            : DEFAULT_SETTINGS.boldRequiredAmount,
+        selectedFiscalYear:
+          savedSettings?.selectedFiscalYear === 'all' ||
+          typeof savedSettings?.selectedFiscalYear === 'number'
+            ? savedSettings.selectedFiscalYear
+            : DEFAULT_SETTINGS.selectedFiscalYear,
       },
     };
   } catch {

@@ -27,9 +27,7 @@
   /* Typography */
   --font-ui: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
     'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --font-doc-hamchorom: '함초롬돋움', '맑은 고딕', 'Malgun Gothic', 'Pretendard Variable', sans-serif;
-  --font-doc-malgun: '맑은 고딕', 'Malgun Gothic', 'Pretendard Variable', sans-serif;
-  --font-doc-myeongjo: '함초롬바탕', '휴먼명조', 'Batang', Georgia, serif;
+  --font-doc: '돋움체', 'DotumChe', '돋움', 'Dotum', monospace, sans-serif;
 
   /* Elevation */
   --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);

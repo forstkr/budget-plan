@@ -2,13 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   buildPlainTextDraft,
   buildRichHtmlDraft,
-  formatOfficialAttachments,
+  buildStructuredDraft,
   type RenderedDraftInput,
 } from '../draftFormatter';
 
 const SAMPLE_INPUT: RenderedDraftInput = {
-  recipient: '내부결재',
-  via: '',
   title: 'PC 유지보수를 위한 부품 및 소모품 구입 건의',
   introText: '행정업무용 PC 유지보수에 필요한 부품을 아래와 같이 구입하고자 합니다.',
   budgetAmount: 6600000,
@@ -16,39 +14,84 @@ const SAMPLE_INPUT: RenderedDraftInput = {
   requiredAmount: 2735000,
   detailLabel: '구입내역',
   detailContent: '붙임 참조',
-  accountCode: '활기찬 행정운영, 정보통신 인프라구축, 행정전산망 유지관리, 201)일반운영비, 01)사무관리비',
-  extraItems: [],
-  attachments: ['견적서 1부.'],
+  accountCode:
+    '활기찬 행정운영, 정보통신 인프라구축, 행정전산망 유지관리, 201)일반운영비, 01)사무관리비',
   settings: {
     appendJeong: false,
     budgetLabelStyle: '예 산 액',
     boldRequiredAmount: true,
-    docFontFamily: 'hamchorom',
   },
 };
 
 describe('draftFormatter', () => {
-  it('formats attachments according to official Korean document rules', () => {
-    expect(formatOfficialAttachments([])).toEqual(['끝.']);
-    expect(formatOfficialAttachments(['견적서 1부'])).toEqual(['붙임  견적서 1부.  끝.']);
-    expect(formatOfficialAttachments(['견적서 1부.', '구입내역서 1부'])).toEqual([
-      '붙임  1. 견적서 1부.',
-      '      2. 구입내역서 1부.  끝.',
-    ]);
-  });
+  it('builds body-only plain text draft without header, title, divider, or attachments', () => {
+    const plain = buildPlainTextDraft(SAMPLE_INPUT);
 
-  it('builds plain text draft matching official layout', () => {
-    const plain = buildPlainTextDraft(SAMPLE_INPUT, true);
-    expect(plain).toContain('수신  내부결재');
-    expect(plain).toContain('(경유)');
-    expect(plain).toContain('제목  PC 유지보수를 위한 부품 및 소모품 구입 건의');
+    expect(plain).not.toContain('수신');
+    expect(plain).not.toContain('(경유)');
+    expect(plain).not.toContain('제목');
+    expect(plain).not.toContain('────');
+    expect(plain).not.toContain('끝.');
+    expect(plain).not.toContain('PC 유지보수를 위한 부품 및 소모품 구입 건의');
+
+    expect(plain).toContain('행정업무용 PC 유지보수에 필요한 부품을 아래와 같이 구입하고자 합니다.');
+    expect(plain).toContain('1. 예 산 액: 금6,600,000원(금육백육십만원)');
+    expect(plain).toContain('2. 기지출액: 금1,976,340원(금일백구십칠만육천삼백사십원)');
     expect(plain).toContain('3. 소 요 액: 금2,735,000원(금이백칠십삼만오천원)');
+    expect(plain).toContain('4. 지출잔액: 금1,888,660원(금일백팔십팔만팔천육백육십원)');
     expect(plain).toContain('5. 구입내역: 붙임 참조');
-    expect(plain).toContain('붙임  견적서 1부.  끝.');
+    expect(plain).toContain(
+      '6. 예산과목: 활기찬 행정운영, 정보통신 인프라구축, 행정전산망 유지관리, 201)일반운영비, 01)사무관리비',
+    );
   });
 
-  it('builds rich HTML with bold emphasis on item 3', () => {
-    const html = buildRichHtmlDraft(SAMPLE_INPUT, true);
+  it('omits intro, item 5, and item 6 when empty', () => {
+    const plain = buildPlainTextDraft({
+      ...SAMPLE_INPUT,
+      introText: '   ',
+      detailLabel: '',
+      detailContent: '',
+      accountCode: '',
+      settings: {
+        appendJeong: true,
+        budgetLabelStyle: '사업예산',
+        boldRequiredAmount: true,
+      },
+    });
+
+    const lines = plain.split('\n');
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toBe('1. 사업예산: 금6,600,000원(금육백육십만원정)');
+    expect(lines[3]).toBe('4. 지출잔액: 금1,888,660원(금일백팔십팔만팔천육백육십원정)');
+  });
+
+  it('builds rich HTML pinned to DotumChe 12pt with bold item 3 and no header/attachments', () => {
+    const html = buildRichHtmlDraft(SAMPLE_INPUT);
+
+    expect(html).toContain(
+      "font-family: '돋움체', 'DotumChe', '돋움', 'Dotum', monospace, sans-serif; font-size: 12pt;",
+    );
+    expect(html).not.toContain('함초롬돋움');
+    expect(html).not.toContain('수신');
+    expect(html).not.toContain('(경유)');
+    expect(html).not.toContain('끝.');
     expect(html).toContain('<strong>3. 소 요 액: 금2,735,000원(금이백칠십삼만오천원)</strong>');
+  });
+
+  it('preserves BigInt precision for 16-digit amounts', () => {
+    const structured = buildStructuredDraft({
+      ...SAMPLE_INPUT,
+      introText: '',
+      budgetAmount: 9007199254740995n,
+      spentAmount: 1000000000000000n,
+      requiredAmount: 5n,
+      detailLabel: '',
+      detailContent: '',
+      accountCode: '',
+    });
+
+    expect(structured.balance).toBe(8007199254740990n);
+    expect(structured.items[0].content).toContain('금9,007,199,254,740,995원');
+    expect(structured.items[3].content).toContain('금8,007,199,254,740,990원');
   });
 });
