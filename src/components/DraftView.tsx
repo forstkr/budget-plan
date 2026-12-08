@@ -7,7 +7,7 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AppSettings,
   BudgetItem,
@@ -30,6 +30,16 @@ import {
 
 const MANUAL_BUDGET_KEY = '__manual__';
 const EMPTY_PHRASE_KEY = '__none__';
+
+interface PhraseConnectorGeometry {
+  width: number;
+  height: number;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  railX: number;
+}
 
 interface DraftViewProps {
   draft: DraftState;
@@ -59,6 +69,13 @@ export function DraftView({
   onNotify,
 }: DraftViewProps) {
   const [newPhraseName, setNewPhraseName] = useState('');
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isSaveHighlighted, setIsSaveHighlighted] = useState(false);
+  const [connector, setConnector] = useState<PhraseConnectorGeometry | null>(null);
+
+  const panelRef = useRef<HTMLElement>(null);
+  const phraseSelectRef = useRef<HTMLSelectElement>(null);
+  const saveBtnRef = useRef<HTMLButtonElement>(null);
 
   const builtInTemplates = useMemo(
     () => templates.filter((t) => t.isBuiltIn),
@@ -270,11 +287,99 @@ export function DraftView({
 
   const overAmount = structured.balance < 0n ? -structured.balance : 0n;
 
+  useEffect(() => {
+    if (!isDetailsOpen) return;
+
+    const measure = () => {
+      const panel = panelRef.current;
+      const selectEl = phraseSelectRef.current;
+      const saveEl = saveBtnRef.current;
+      if (!panel || !selectEl || !saveEl) return;
+
+      const panelRect = panel.getBoundingClientRect();
+      const selectRect = selectEl.getBoundingClientRect();
+      const saveRect = saveEl.getBoundingClientRect();
+      if (selectRect.height === 0 || saveRect.height === 0) return;
+
+      const startX = saveRect.right - panelRect.left + 3;
+      const startY = saveRect.top - panelRect.top + saveRect.height / 2;
+      const endX = selectRect.right - panelRect.left + 4;
+      const endY = selectRect.top - panelRect.top + selectRect.height / 2;
+      const railX = panelRect.width - 7;
+
+      setConnector({
+        width: panelRect.width,
+        height: panelRect.height,
+        startX,
+        startY,
+        endX,
+        endY,
+        railX,
+      });
+    };
+
+    const rafId = window.requestAnimationFrame(measure);
+    const panel = panelRef.current;
+    const observer =
+      typeof ResizeObserver !== 'undefined' && panel
+        ? new ResizeObserver(() => measure())
+        : null;
+    if (observer && panel) observer.observe(panel);
+    window.addEventListener('resize', measure);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [isDetailsOpen, linkedBudget, customTemplates.length]);
+
+  const activeConnector = isDetailsOpen ? connector : null;
+  const connectorPath = useMemo(() => {
+    if (!activeConnector) return null;
+    const { startX, startY, endX, endY, railX } = activeConnector;
+    const r = Math.min(8, Math.max(2, railX - Math.max(startX, endX)));
+    return [
+      `M ${startX} ${startY}`,
+      `L ${railX - r} ${startY}`,
+      `Q ${railX} ${startY} ${railX} ${startY - r}`,
+      `L ${railX} ${endY + r}`,
+      `Q ${railX} ${endY} ${railX - r} ${endY}`,
+      `L ${endX + 4} ${endY}`,
+    ].join(' ');
+  }, [activeConnector]);
+
   return (
     <div className="studio-frame">
       <div className="studio-grid">
         {/* Left Focused Input Card (356px) */}
-        <section className="surface-card studio-panel no-print" aria-label="금액 및 본문 입력">
+        <section
+          ref={panelRef}
+          className="surface-card studio-panel no-print"
+          aria-label="금액 및 본문 입력"
+        >
+          {activeConnector && connectorPath && (
+            <svg
+              className={`phrase-connector ${isSaveHighlighted ? 'active' : ''}`}
+              width={activeConnector.width}
+              height={activeConnector.height}
+              viewBox={`0 0 ${activeConnector.width} ${activeConnector.height}`}
+              aria-hidden="true"
+            >
+              <circle
+                className="phrase-connector-dot"
+                cx={activeConnector.startX}
+                cy={activeConnector.startY}
+                r={2.5}
+              />
+              <path className="phrase-connector-line" d={connectorPath} />
+              <path
+                className="phrase-connector-head"
+                d={`M ${activeConnector.endX + 5.5} ${activeConnector.endY - 4} L ${activeConnector.endX} ${activeConnector.endY} L ${activeConnector.endX + 5.5} ${activeConnector.endY + 4}`}
+              />
+            </svg>
+          )}
+
           <div className="studio-panel-header">
             <h2 className="studio-panel-title">금액 · 본문 입력</h2>
             <button type="button" className="btn btn-ghost btn-sm" onClick={handleReset}>
@@ -430,7 +535,8 @@ export function DraftView({
                 본문 첫 문장
               </label>
               <select
-                className="select select-sm phrase-select"
+                ref={phraseSelectRef}
+                className={`select select-sm phrase-select ${isDetailsOpen && isSaveHighlighted ? 'phrase-select-target' : ''}`}
                 aria-label="자주 쓰는 문구"
                 value={draft.templateId || EMPTY_PHRASE_KEY}
                 onChange={(e) => handleSelectPhrase(e.target.value)}
@@ -479,7 +585,11 @@ export function DraftView({
           <hr className="divider" />
 
           {/* Secondary Settings Collapsible */}
-          <details className="collapsible">
+          <details
+            className="collapsible"
+            open={isDetailsOpen}
+            onToggle={(e) => setIsDetailsOpen(e.currentTarget.open)}
+          >
             <summary className="collapsible-summary">
               <span>세부 항목 설정</span>
               <ChevronDown size={15} className="collapsible-chevron" />
@@ -549,7 +659,13 @@ export function DraftView({
               </label>
 
               <div className="studio-stack">
-                <div className="save-phrase-row">
+                <div
+                  className="save-phrase-row"
+                  onMouseEnter={() => setIsSaveHighlighted(true)}
+                  onMouseLeave={() => setIsSaveHighlighted(false)}
+                  onFocus={() => setIsSaveHighlighted(true)}
+                  onBlur={() => setIsSaveHighlighted(false)}
+                >
                   <label className="field">
                     <span className="field-label">현재 첫 문장을 목록에 저장</span>
                     <input
@@ -561,6 +677,7 @@ export function DraftView({
                     />
                   </label>
                   <button
+                    ref={saveBtnRef}
                     type="button"
                     className="btn btn-secondary"
                     disabled={!newPhraseName.trim()}

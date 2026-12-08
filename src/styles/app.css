@@ -1061,10 +1061,51 @@ textarea {
 }
 
 .studio-panel {
+  position: relative;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.phrase-connector {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  color: var(--accent);
+  opacity: 0.58;
+  transition: opacity 160ms var(--ease);
+}
+
+.phrase-connector.active {
+  opacity: 1;
+}
+
+.phrase-connector-dot {
+  fill: currentColor;
+}
+
+.phrase-connector-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  stroke-linecap: round;
+  transition: stroke-width 160ms var(--ease);
+}
+
+.phrase-connector.active .phrase-connector-line {
+  stroke-width: 1.75;
+  stroke-dasharray: none;
+}
+
+.phrase-connector-head {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .studio-panel-header {
@@ -1149,6 +1190,11 @@ textarea {
 
 .phrase-select {
   width: 176px;
+}
+
+.phrase-select-target {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-muted);
 }
 
 /* Native Details Collapsible */
