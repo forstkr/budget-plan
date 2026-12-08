@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LayerProvider } from '@astryxdesign/core/Layer';
+import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout';
+import { Theme } from '@astryxdesign/core/theme';
+import { useToast } from '@astryxdesign/core/Toast';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { defaultThemeSlug, themes } from './astryx-themes';
 import { BackupModal } from './components/BackupModal';
 import { BudgetModal } from './components/BudgetModal';
 import { BudgetWorkspace } from './components/BudgetWorkspace';
 import { DraftView } from './components/DraftView';
-import { Toast } from './components/Toast';
 import { TopNav } from './components/TopNav';
 import { BUILT_IN_TEMPLATES } from './data/defaultTemplates';
 import { createSampleData } from './data/sampleData';
@@ -52,7 +56,14 @@ function createId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function App() {
+interface AppContentProps {
+  colorMode: 'light' | 'dark';
+  onToggleColorMode: () => void;
+}
+
+function AppContent({ colorMode, onToggleColorMode }: AppContentProps) {
+  const showToast = useToast();
+
   const initialState = useMemo(() => {
     const saved = loadPersistedState();
     if (saved) return saved;
@@ -84,21 +95,17 @@ export function App() {
   }>({ open: false, editing: null });
   const [backupModalOpen, setBackupModalOpen] = useState(false);
 
-  const [toast, setToast] = useState<{ message: string; visible: boolean }>({
-    message: '',
-    visible: false,
-  });
-  const toastTimerRef = useRef<number | null>(null);
-
-  const notify = useCallback((message: string) => {
-    setToast({ message, visible: true });
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast((prev) => ({ ...prev, visible: false }));
-    }, 2400);
-  }, []);
+  const notify = useCallback(
+    (message: string) => {
+      showToast({
+        body: message,
+        autoHideDuration: 2600,
+        uniqueID: 'budget-plan-toast',
+        collisionBehavior: 'overwrite',
+      });
+    },
+    [showToast],
+  );
 
   useEffect(() => {
     savePersistedState({
@@ -271,53 +278,65 @@ export function App() {
   };
 
   return (
-    <div>
-      <TopNav
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        onOpenBackup={() => setBackupModalOpen(true)}
+    <>
+      <Layout
+        height="auto"
+        contentWidth={1080}
+        header={
+          <LayoutHeader hasDivider padding={0}>
+            <TopNav
+              activeTab={activeTab}
+              colorMode={colorMode}
+              onSelectTab={setActiveTab}
+              onToggleColorMode={onToggleColorMode}
+              onOpenBackup={() => setBackupModalOpen(true)}
+            />
+          </LayoutHeader>
+        }
+        content={
+          <LayoutContent isScrollable={false} padding={5}>
+            {activeTab === 'budget' && (
+              <BudgetWorkspace
+                budgets={visibleBudgets}
+                expenses={expenses}
+                selectedBudgetId={selectedBudgetId}
+                selectedFiscalYear={settings.selectedFiscalYear}
+                availableYears={availableYears}
+                onSelectBudget={setSelectedBudgetId}
+                onChangeFiscalYear={(year) => updateSettings({ selectedFiscalYear: year })}
+                onAddBudget={() => setBudgetModalState({ open: true, editing: null })}
+                onEditBudget={(b) => setBudgetModalState({ open: true, editing: b })}
+                onDeleteBudget={handleDeleteBudget}
+                onAddExpense={handleAddExpense}
+                onDeleteExpense={handleDeleteExpense}
+                onOpenDraftForBudget={handleOpenDraftForBudget}
+                onOpenExpenseInDraft={handleOpenExpenseInDraft}
+                onNotify={notify}
+              />
+            )}
+
+            {activeTab === 'draft' && (
+              <DraftView
+                draft={draft}
+                budgets={budgets}
+                spentByBudget={spentByBudget}
+                templates={allTemplates}
+                settings={settings}
+                onChangeDraft={setDraft}
+                onUpdateSettings={updateSettings}
+                onSaveCustomTemplate={handleSaveCustomTemplate}
+                onDeleteCustomTemplate={handleDeleteCustomTemplate}
+                onCommitExpense={handleAddExpense}
+                onNotify={notify}
+              />
+            )}
+          </LayoutContent>
+        }
       />
-
-      <main>
-        {activeTab === 'budget' && (
-          <BudgetWorkspace
-            budgets={visibleBudgets}
-            expenses={expenses}
-            selectedBudgetId={selectedBudgetId}
-            selectedFiscalYear={settings.selectedFiscalYear}
-            availableYears={availableYears}
-            onSelectBudget={setSelectedBudgetId}
-            onChangeFiscalYear={(year) => updateSettings({ selectedFiscalYear: year })}
-            onAddBudget={() => setBudgetModalState({ open: true, editing: null })}
-            onEditBudget={(b) => setBudgetModalState({ open: true, editing: b })}
-            onDeleteBudget={handleDeleteBudget}
-            onAddExpense={handleAddExpense}
-            onDeleteExpense={handleDeleteExpense}
-            onOpenDraftForBudget={handleOpenDraftForBudget}
-            onOpenExpenseInDraft={handleOpenExpenseInDraft}
-            onNotify={notify}
-          />
-        )}
-
-        {activeTab === 'draft' && (
-          <DraftView
-            draft={draft}
-            budgets={budgets}
-            spentByBudget={spentByBudget}
-            templates={allTemplates}
-            settings={settings}
-            onChangeDraft={setDraft}
-            onUpdateSettings={updateSettings}
-            onSaveCustomTemplate={handleSaveCustomTemplate}
-            onDeleteCustomTemplate={handleDeleteCustomTemplate}
-            onCommitExpense={handleAddExpense}
-            onNotify={notify}
-          />
-        )}
-      </main>
 
       {budgetModalState.open && (
         <BudgetModal
+          isOpen={budgetModalState.open}
           editingBudget={budgetModalState.editing}
           defaultFiscalYear={
             settings.selectedFiscalYear === 'all' ? CURRENT_YEAR : settings.selectedFiscalYear
@@ -327,22 +346,41 @@ export function App() {
         />
       )}
 
-      {backupModalOpen && (
-        <BackupModal
-          budgets={budgets}
-          expenses={expenses}
-          customTemplates={customTemplates}
-          settings={settings}
-          onRestoreBackup={handleRestoreBackup}
-          onLoadSampleData={handleLoadSampleData}
-          onResetAll={handleResetAll}
-          onNotify={notify}
-          onClose={() => setBackupModalOpen(false)}
-        />
-      )}
+      <BackupModal
+        isOpen={backupModalOpen}
+        budgets={budgets}
+        expenses={expenses}
+        customTemplates={customTemplates}
+        settings={settings}
+        onRestoreBackup={handleRestoreBackup}
+        onLoadSampleData={handleLoadSampleData}
+        onResetAll={handleResetAll}
+        onNotify={notify}
+        onClose={() => setBackupModalOpen(false)}
+      />
+    </>
+  );
+}
 
-      <Toast message={toast.message} visible={toast.visible} />
-    </div>
+export function App() {
+  const [colorMode, setColorMode] = useState<'light' | 'dark'>('light');
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = colorMode;
+    document.documentElement.style.colorScheme = colorMode;
+  }, [colorMode]);
+
+  return (
+    <Theme theme={themes[defaultThemeSlug]} mode={colorMode}>
+      <LayerProvider>
+        <div className="app-theme-root">
+          <AppContent
+            colorMode={colorMode}
+            onToggleColorMode={() => setColorMode((prev) => (prev === 'light' ? 'dark' : 'light'))}
+          />
+        </div>
+      </LayerProvider>
+    </Theme>
   );
 }
 

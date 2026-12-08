@@ -1,5 +1,22 @@
-import { Download, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { DateInput } from '@astryxdesign/core/DateInput';
+import { Divider } from '@astryxdesign/core/Divider';
+import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Grid } from '@astryxdesign/core/Grid';
+import { Heading } from '@astryxdesign/core/Heading';
+import { HStack } from '@astryxdesign/core/HStack';
+import { InputGroup, InputGroupText } from '@astryxdesign/core/InputGroup';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
+import { Selector } from '@astryxdesign/core/Selector';
+import { Text } from '@astryxdesign/core/Text';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
+import { Download, FileText, Pencil, Plus, Trash2, Wallet } from 'lucide-react';
+import { useMemo, useState, type ComponentProps, type FormEvent } from 'react';
+
+type ISODateString = NonNullable<ComponentProps<typeof DateInput>['value']>;
 import type { BudgetItem, ExpenseRecord } from '../types';
 import { exportExpensesToCsv } from '../utils/csvExport';
 import {
@@ -47,7 +64,9 @@ export function BudgetWorkspace({
   const [showExpForm, setShowExpForm] = useState(false);
   const [expTitle, setExpTitle] = useState('');
   const [expAmount, setExpAmount] = useState('');
-  const [expDate, setExpDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [expDate, setExpDate] = useState<ISODateString>(
+    () => new Date().toISOString().slice(0, 10) as ISODateString,
+  );
 
   const currentBudget = useMemo(
     () => budgets.find((b) => b.id === selectedBudgetId) ?? budgets[0] ?? null,
@@ -58,7 +77,9 @@ export function BudgetWorkspace({
     if (!currentBudget) return [];
     return expenses
       .filter((e) => e.budgetId === currentBudget.id)
-      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt.localeCompare(a.createdAt)));
+      .sort((a, b) =>
+        a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt.localeCompare(a.createdAt),
+      );
   }, [expenses, currentBudget]);
 
   const spent = useMemo(
@@ -72,7 +93,15 @@ export function BudgetWorkspace({
       ? (spent / currentBudget.budgetAmount) * 100
       : 0;
   const clampedRate = Math.min(Math.max(rate, 0), 100);
-  const fillClass = rate > 100 ? 'danger' : rate >= 80 ? 'warn' : '';
+  const progressVariant = rate > 100 ? 'error' : rate >= 80 ? 'warning' : 'accent';
+
+  const yearOptions = useMemo(
+    () => [
+      { value: 'all', label: '전체 연도' },
+      ...availableYears.map((y) => ({ value: String(y), label: `${y}년` })),
+    ],
+    [availableYears],
+  );
 
   const handleSubmitExpense = (e: FormEvent) => {
     e.preventDefault();
@@ -92,7 +121,7 @@ export function BudgetWorkspace({
       paymentMethod: '법인카드',
       status: '완료',
       detailText: '붙임 참조',
-      attachments: ['견적서 1부.'],
+      attachments: [],
       memo: '',
     });
 
@@ -107,236 +136,280 @@ export function BudgetWorkspace({
   };
 
   return (
-    <div className="page-wrap stack-lg">
-      {/* Top: Budget Selector Pills */}
-      <div className="section-head">
-        <div className="pill-row">
+    <VStack gap={5}>
+      {/* Top: Budget Selector Bar */}
+      <HStack justify="between" align="center" wrap="wrap" gap={3}>
+        <HStack gap={2} wrap="wrap" align="center">
           {budgets.map((b) => (
-            <button
+            <Button
               key={b.id}
-              type="button"
-              className={`pill ${currentBudget?.id === b.id ? 'active' : ''}`}
+              label={b.name}
+              variant={currentBudget?.id === b.id ? 'primary' : 'secondary'}
+              size="md"
               onClick={() => onSelectBudget(b.id)}
-            >
-              {b.name}
-            </button>
+            />
           ))}
-          <button
-            type="button"
-            id="btn-add-budget"
-            className="pill pill-dashed"
+          <Button
+            label="예산 추가"
+            icon={<Plus size={16} />}
+            variant="ghost"
+            size="md"
             onClick={onAddBudget}
-          >
-            <Plus size={17} />
-            <span>예산 추가</span>
-          </button>
-        </div>
+          />
+        </HStack>
 
         {availableYears.length > 1 && (
-          <select
-            className="select"
-            style={{ width: 'auto', minWidth: 130 }}
-            value={selectedFiscalYear}
-            onChange={(e) => {
-              const v = e.target.value;
-              onChangeFiscalYear(v === 'all' ? 'all' : Number(v));
+          <Selector
+            label="회계연도 선택"
+            isLabelHidden
+            value={String(selectedFiscalYear)}
+            options={yearOptions}
+            onChange={(val) => {
+              if (!val) return;
+              onChangeFiscalYear(val === 'all' ? 'all' : Number(val));
             }}
-            aria-label="회계연도 선택"
-          >
-            <option value="all">전체 연도</option>
-            {availableYears.map((y) => (
-              <option key={y} value={y}>
-                {y}년
-              </option>
-            ))}
-          </select>
+            width={132}
+          />
         )}
-      </div>
+      </HStack>
 
       {!currentBudget ? (
-        <section className="card empty-box">
-          <h3>등록된 예산이 없습니다</h3>
-          <p style={{ marginBottom: 20 }}>
-            사업예산을 하나 등록하면 잔액 계산과 기안문 작성이 자동으로 연결됩니다.
-          </p>
-          <button type="button" className="btn btn-primary" onClick={onAddBudget}>
-            <Plus size={18} />
-            <span>첫 예산 등록하기</span>
-          </button>
-        </section>
+        <Card padding={6}>
+          <EmptyState
+            icon={<Wallet size={32} />}
+            title="등록된 예산이 없습니다"
+            description="사업예산을 하나 등록하면 잔액 계산과 기안문 작성이 자동으로 연결됩니다."
+            actions={
+              <Button
+                label="첫 예산 등록하기"
+                icon={<Plus size={16} />}
+                variant="primary"
+                onClick={onAddBudget}
+              />
+            }
+          />
+        </Card>
       ) : (
         <>
-          {/* Budget Summary Card */}
-          <section className="card">
-            <div className="hero-header">
-              <div style={{ minWidth: 0 }}>
-                <h1 className="hero-title">{currentBudget.name}</h1>
-                {currentBudget.accountCode && (
-                  <p className="hero-sub">{currentBudget.accountCode}</p>
-                )}
-              </div>
+          {/* Selected Budget Summary Card */}
+          <Card padding={5}>
+            <VStack gap={4}>
+              <HStack justify="between" align="start" wrap="wrap" gap={3}>
+                <VStack gap={1}>
+                  <Heading level={1}>{currentBudget.name}</Heading>
+                  {currentBudget.accountCode && (
+                    <Text color="secondary">{currentBudget.accountCode}</Text>
+                  )}
+                </VStack>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => onOpenDraftForBudget(currentBudget)}
-                >
-                  <FileText size={18} />
-                  <span>기안문 쓰기</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => onEditBudget(currentBudget)}
-                >
-                  <Pencil size={16} />
-                  <span>수정</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger-text"
-                  onClick={() => onDeleteBudget(currentBudget)}
-                >
-                  <Trash2 size={16} />
-                  <span>삭제</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="hero-metrics">
-              <div>
-                <div className="metric-label">예산액</div>
-                <div className="metric-value num">{formatWithCommas(currentBudget.budgetAmount)}원</div>
-                <div className="metric-kor">{formatKoreanCurrency(currentBudget.budgetAmount)}</div>
-              </div>
-              <div>
-                <div className="metric-label">기지출액 ({currentExpenses.length}건)</div>
-                <div className="metric-value num">{formatWithCommas(spent)}원</div>
-                <div className="metric-kor">{formatKoreanCurrency(spent)}</div>
-              </div>
-              <div>
-                <div className="metric-label">남은 잔액</div>
-                <div className={`metric-value num ${balance < 0 ? 'danger' : 'success'}`}>
-                  {formatWithCommas(balance)}원
-                </div>
-                <div className="metric-kor">{formatKoreanCurrency(balance)}</div>
-              </div>
-            </div>
-
-            <div>
-              <div className="progress-row">
-                <span>집행률</span>
-                <strong className="num" style={{ color: 'var(--ink-primary)' }}>
-                  {rate.toFixed(1)}%
-                </strong>
-              </div>
-              <div className="progress-track">
-                <div className={`progress-fill ${fillClass}`} style={{ width: `${clampedRate}%` }} />
-              </div>
-            </div>
-          </section>
-
-          {/* Simple Expense List */}
-          <section className="card">
-            <div className="section-head">
-              <h2 className="card-title">사용 내역</h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {currentExpenses.length > 0 && (
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={handleExportCsv}>
-                    <Download size={16} />
-                    <span>엑셀(CSV)</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  id="btn-toggle-exp"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => setShowExpForm((v) => !v)}
-                >
-                  <Plus size={16} />
-                  <span>지출 추가</span>
-                </button>
-              </div>
-            </div>
-
-            {showExpForm && (
-              <form className="inline-exp-form" onSubmit={handleSubmitExpense}>
-                <input
-                  type="text"
-                  className="input"
-                  placeholder="지출 내용 (예: PC 유지보수 부품 구입)"
-                  value={expTitle}
-                  onChange={(e) => setExpTitle(e.target.value)}
-                  required
-                  autoFocus
-                />
-                <div className="money-wrap">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    className="input input-money"
-                    style={{ fontSize: '1.1rem', padding: '11px 36px 11px 12px' }}
-                    placeholder="금액"
-                    value={expAmount}
-                    onChange={(e) => {
-                      const clean = sanitizeNumericInput(e.target.value);
-                      setExpAmount(clean ? formatWithCommas(clean) : '');
-                    }}
-                    required
+                <HStack gap={2} wrap="wrap" align="center">
+                  <Button
+                    label="기안문 쓰기"
+                    icon={<FileText size={16} />}
+                    variant="primary"
+                    onClick={() => onOpenDraftForBudget(currentBudget)}
                   />
-                  <span className="money-unit">원</span>
-                </div>
-                <input
-                  type="date"
-                  className="input"
-                  value={expDate}
-                  onChange={(e) => setExpDate(e.target.value)}
-                  required
-                />
-                <button type="submit" className="btn btn-primary">
-                  저장
-                </button>
-              </form>
-            )}
+                  <Button
+                    label="수정"
+                    icon={<Pencil size={15} />}
+                    variant="secondary"
+                    onClick={() => onEditBudget(currentBudget)}
+                  />
+                  <Button
+                    label="삭제"
+                    icon={<Trash2 size={15} />}
+                    variant="destructive"
+                    onClick={() => onDeleteBudget(currentBudget)}
+                  />
+                </HStack>
+              </HStack>
 
-            <div className="expense-list">
-              {currentExpenses.length === 0 ? (
-                <div className="empty-box" style={{ padding: '32px 12px' }}>
-                  <p style={{ margin: 0 }}>아직 등록된 사용 내역이 없습니다.</p>
-                </div>
-              ) : (
-                currentExpenses.map((exp) => (
-                  <div key={exp.id} className="expense-row">
-                    <div className="expense-main">
-                      <div className="expense-title">{exp.title}</div>
-                      <div className="expense-meta num">{exp.date}</div>
-                    </div>
+              <Divider />
 
-                    <div className="expense-right">
-                      <span className="expense-amount num">{formatWithCommas(exp.amount)}원</span>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => onOpenExpenseInDraft(exp)}
-                      >
-                        기안문
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-danger-text btn-sm"
-                        onClick={() => onDeleteExpense(exp)}
-                      >
-                        삭제
-                      </button>
-                    </div>
-                  </div>
-                ))
+              <Grid columns={{ minWidth: 200, max: 3 }} gap={4}>
+                <VStack gap={1}>
+                  <Text type="label" color="secondary">
+                    예산액
+                  </Text>
+                  <Text size="2xl" weight="bold" hasTabularNumbers>
+                    {formatWithCommas(currentBudget.budgetAmount)}원
+                  </Text>
+                  <Text type="supporting" color="secondary" hasTabularNumbers>
+                    {formatKoreanCurrency(currentBudget.budgetAmount)}
+                  </Text>
+                </VStack>
+
+                <VStack gap={1}>
+                  <Text type="label" color="secondary">
+                    기지출액 ({currentExpenses.length}건)
+                  </Text>
+                  <Text size="2xl" weight="bold" hasTabularNumbers>
+                    {formatWithCommas(spent)}원
+                  </Text>
+                  <Text type="supporting" color="secondary" hasTabularNumbers>
+                    {formatKoreanCurrency(spent)}
+                  </Text>
+                </VStack>
+
+                <VStack gap={1}>
+                  <Text type="label" color="secondary">
+                    남은 잔액
+                  </Text>
+                  <Text
+                    size="2xl"
+                    weight="bold"
+                    color={balance < 0 ? 'primary' : 'accent'}
+                    hasTabularNumbers
+                  >
+                    {formatWithCommas(balance)}원
+                  </Text>
+                  <Text type="supporting" color="secondary" hasTabularNumbers>
+                    {formatKoreanCurrency(balance)}
+                  </Text>
+                </VStack>
+              </Grid>
+
+              <ProgressBar
+                label="집행률"
+                value={clampedRate}
+                max={100}
+                hasValueLabel
+                formatValueLabel={() => `${rate.toFixed(1)}%`}
+                variant={progressVariant}
+              />
+            </VStack>
+          </Card>
+
+          {/* Expense History Card */}
+          <Card padding={5}>
+            <VStack gap={4}>
+              <HStack justify="between" align="center" wrap="wrap" gap={2}>
+                <Heading level={2}>사용 내역</Heading>
+                <HStack gap={2} align="center">
+                  {currentExpenses.length > 0 && (
+                    <Button
+                      label="엑셀(CSV)"
+                      icon={<Download size={15} />}
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleExportCsv}
+                    />
+                  )}
+                  <Button
+                    label={showExpForm ? '입력 닫기' : '지출 추가'}
+                    icon={<Plus size={15} />}
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowExpForm((v) => !v)}
+                  />
+                </HStack>
+              </HStack>
+
+              {showExpForm && (
+                <Card variant="muted" padding={4}>
+                  <VStack as="form" gap={3} onSubmit={handleSubmitExpense}>
+                    <Grid columns={{ minWidth: 180, max: 3 }} gap={3} align="end">
+                      <TextInput
+                        label="지출 내용"
+                        placeholder="예: PC 유지보수 부품 구입"
+                        value={expTitle}
+                        onChange={(val) => setExpTitle(val)}
+                        isRequired
+                        hasAutoFocus
+                      />
+
+                      <InputGroup label="금액" isRequired>
+                        <TextInput
+                          label="금액"
+                          isLabelHidden
+                          inputMode="numeric"
+                          placeholder="0"
+                          value={expAmount}
+                          onChange={(val) => {
+                            const clean = sanitizeNumericInput(val);
+                            setExpAmount(clean ? formatWithCommas(clean) : '');
+                          }}
+                          controlClassName="money-input"
+                        />
+                        <InputGroupText>원</InputGroupText>
+                      </InputGroup>
+
+                      <DateInput
+                        label="지출일자"
+                        value={expDate}
+                        onChange={(val) => {
+                          if (val) setExpDate(val);
+                        }}
+                      />
+                    </Grid>
+
+                    <HStack justify="end" gap={2}>
+                      <Button
+                        label="취소"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowExpForm(false)}
+                      />
+                      <Button
+                        type="submit"
+                        label="저장"
+                        variant="primary"
+                        size="sm"
+                        isDisabled={!expTitle.trim() || (parseAmountOrNull(expAmount) ?? 0) <= 0}
+                      />
+                    </HStack>
+                  </VStack>
+                </Card>
               )}
-            </div>
-          </section>
+
+              {currentExpenses.length === 0 ? (
+                <EmptyState
+                  title="아직 등록된 사용 내역이 없습니다"
+                  description="위 '지출 추가' 버튼으로 바로 기록하거나, '금액 · 기안문' 탭에서 지출 반영을 눌러 보세요."
+                  isCompact
+                />
+              ) : (
+                <List hasDividers edge="flush" density="spacious">
+                  {currentExpenses.map((exp) => (
+                    <ListItem
+                      key={exp.id}
+                      label={
+                        <Text weight="semibold" size="base">
+                          {exp.title}
+                        </Text>
+                      }
+                      description={
+                        <Text type="supporting" color="secondary" hasTabularNumbers>
+                          {exp.date}
+                        </Text>
+                      }
+                      endContent={
+                        <HStack gap={2} align="center">
+                          <Text size="lg" weight="bold" hasTabularNumbers>
+                            {formatWithCommas(exp.amount)}원
+                          </Text>
+                          <Button
+                            label="기안문"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => onOpenExpenseInDraft(exp)}
+                          />
+                          <Button
+                            label="삭제"
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => onDeleteExpense(exp)}
+                          />
+                        </HStack>
+                      }
+                    />
+                  ))}
+                </List>
+              )}
+            </VStack>
+          </Card>
         </>
       )}
-    </div>
+    </VStack>
   );
 }

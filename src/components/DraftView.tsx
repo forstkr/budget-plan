@@ -1,5 +1,19 @@
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+import { Collapsible } from '@astryxdesign/core/Collapsible';
+import { Divider } from '@astryxdesign/core/Divider';
+import { Grid } from '@astryxdesign/core/Grid';
+import { HStack } from '@astryxdesign/core/HStack';
+import { InputGroup, InputGroupText } from '@astryxdesign/core/InputGroup';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { Selector, type SelectorOptionType } from '@astryxdesign/core/Selector';
+import { Text } from '@astryxdesign/core/Text';
+import { TextArea } from '@astryxdesign/core/TextArea';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import {
-  AlertTriangle,
   BookmarkPlus,
   CheckCircle2,
   ClipboardCopy,
@@ -29,6 +43,9 @@ import {
   parseBigIntOrNull,
   sanitizeNumericInput,
 } from '../utils/koreanCurrency';
+
+const MANUAL_BUDGET_KEY = '__manual__';
+const EMPTY_PHRASE_KEY = '__none__';
 
 interface DraftViewProps {
   draft: DraftState;
@@ -111,8 +128,34 @@ export function DraftView({
 
   const structured = useMemo(() => buildStructuredDraft(renderedInput), [renderedInput]);
 
-  const handleSelectPhrase = (templateId: string) => {
-    if (!templateId) {
+  const budgetOptions = useMemo<SelectorOptionType[]>(
+    () => [
+      { value: MANUAL_BUDGET_KEY, label: '직접 입력 (금액 변환)' },
+      ...budgets.map((b) => ({
+        value: b.id,
+        label: `${b.name} (잔액 ${formatWithCommas(b.budgetAmount - (spentByBudget[b.id] ?? 0))}원)`,
+      })),
+    ],
+    [budgets, spentByBudget],
+  );
+
+  const phraseOptions = useMemo<SelectorOptionType[]>(() => {
+    const list: SelectorOptionType[] = [
+      { value: EMPTY_PHRASE_KEY, label: '선택 안 함(직접 입력/생략)' },
+      ...builtInTemplates.map((tpl) => ({ value: tpl.id, label: tpl.name })),
+    ];
+    if (customTemplates.length > 0) {
+      list.push({
+        type: 'section',
+        title: '내 저장 문구',
+        options: customTemplates.map((tpl) => ({ value: tpl.id, label: tpl.name })),
+      });
+    }
+    return list;
+  }, [builtInTemplates, customTemplates]);
+
+  const handleSelectPhrase = (selectedVal: string | null) => {
+    if (!selectedVal || selectedVal === EMPTY_PHRASE_KEY) {
       onChangeDraft((prev) => ({
         ...prev,
         templateId: '',
@@ -121,7 +164,7 @@ export function DraftView({
       return;
     }
 
-    const tpl = templates.find((t) => t.id === templateId);
+    const tpl = templates.find((t) => t.id === selectedVal);
     if (!tpl) return;
 
     onChangeDraft((prev) => ({
@@ -135,7 +178,8 @@ export function DraftView({
     onNotify(`'${tpl.name}' 문구를 적용했습니다.`);
   };
 
-  const handleSelectBudget = (budgetId: string) => {
+  const handleSelectBudget = (selectedVal: string | null) => {
+    const budgetId = !selectedVal || selectedVal === MANUAL_BUDGET_KEY ? '' : selectedVal;
     const found = budgets.find((b) => b.id === budgetId);
     onChangeDraft((prev) => ({
       ...prev,
@@ -174,7 +218,7 @@ export function DraftView({
       const mode = await copyRichDraftToClipboard(renderedInput);
       onNotify(
         mode === 'rich'
-          ? '서식 포함(돋움체 12pt · 굵게 유지)으로 복사했습니다.'
+          ? '서식 포함(돋움체 12pt · 줄 간격 160%)으로 복사했습니다.'
           : '기안문 본문을 복사했습니다.',
       );
     } catch {
@@ -236,7 +280,7 @@ export function DraftView({
       return;
     }
 
-    const expenseTitle =
+    const fallbackTitle =
       draft.title.trim() ||
       draft.introText.trim().slice(0, 40) ||
       `${linkedBudget.name} 지출`;
@@ -244,7 +288,7 @@ export function DraftView({
     onCommitExpense({
       budgetId: linkedBudget.id,
       date: new Date().toISOString().slice(0, 10),
-      title: expenseTitle,
+      title: fallbackTitle,
       amount: Number(requiredAmount),
       vendor: '',
       paymentMethod: '법인카드',
@@ -258,19 +302,19 @@ export function DraftView({
   };
 
   const handleSavePhrase = () => {
-    const trimmedName = newPhraseName.trim();
-    if (!trimmedName) return;
+    const trimmed = newPhraseName.trim();
+    if (!trimmed) return;
     if (!draft.introText.trim()) {
       onNotify('저장할 본문 첫 문장을 먼저 입력해 주세요.');
       return;
     }
     onSaveCustomTemplate({
-      name: trimmedName,
+      name: trimmed,
       category: '사용자',
-      titleTemplate: draft.title.trim() || trimmedName,
+      titleTemplate: draft.title,
       introText: draft.introText.trim(),
-      detailLabel: draft.detailLabel.trim() || '구입내역',
-      detailDefault: draft.detailContent.trim() || '붙임 참조',
+      detailLabel: draft.detailLabel || '구입내역',
+      detailDefault: draft.detailContent || '붙임 참조',
     });
     setNewPhraseName('');
   };
@@ -278,363 +322,337 @@ export function DraftView({
   const overAmount = structured.balance < 0n ? -structured.balance : 0n;
 
   return (
-    <div className="page-wrap">
-      <div className="draft-grid">
-        {/* Left: Minimal 3-Block Input Form */}
-        <section className="card stack-md no-print">
-          {/* Block 1: Linked Budget + Amount Inputs */}
-          <div className="stack-md">
-            <div className="field">
-              <label className="field-label" htmlFor="draft-budget-select">연동 예산</label>
-              <select
-                id="draft-budget-select"
-                className="select"
-                value={draft.budgetId}
-                onChange={(e) => handleSelectBudget(e.target.value)}
-              >
-                <option value="">직접 입력 (금액 변환)</option>
-                {budgets.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name} (잔액 {formatWithCommas(b.budgetAmount - (spentByBudget[b.id] ?? 0))}원)
-                  </option>
-                ))}
-              </select>
-            </div>
+    <Grid columns={{ minWidth: 360, max: 2 }} gap={5} align="start">
+      {/* Left: 3-Block Minimal Form */}
+      <Card padding={5} className="no-print">
+        <VStack gap={5}>
+          {/* Block 1: Linked Budget & Amount */}
+          <VStack gap={4}>
+            <Selector
+              label="연동 예산"
+              value={draft.budgetId || MANUAL_BUDGET_KEY}
+              options={budgetOptions}
+              onChange={handleSelectBudget}
+              size="lg"
+              width="100%"
+            />
 
             {!linkedBudget ? (
-              <>
-                <div className="field">
-                  <label className="field-label" htmlFor="draft-manual-budget">
-                    {settings.budgetLabelStyle}
-                  </label>
-                  <div className="money-wrap">
-                    <input
-                      id="draft-manual-budget"
-                      type="text"
+              <VStack gap={3}>
+                <VStack gap={1}>
+                  <InputGroup label={settings.budgetLabelStyle} size="lg">
+                    <TextInput
+                      label={settings.budgetLabelStyle}
+                      isLabelHidden
                       inputMode="numeric"
-                      className="input input-money"
                       placeholder="0"
                       value={draft.manualBudgetAmount}
-                      onChange={(e) => handleMoneyInput('manualBudgetAmount', e.target.value)}
+                      onChange={(val) => handleMoneyInput('manualBudgetAmount', val)}
+                      controlClassName="money-input"
                     />
-                    <span className="money-unit">원</span>
-                  </div>
+                    <InputGroupText>원</InputGroupText>
+                  </InputGroup>
                   {manualBudgetParsed !== null && (
-                    <button
-                      type="button"
-                      className="kor-copy-btn num"
-                      onClick={() => copySingleAmount(manualBudgetParsed)}
-                    >
-                      <span>{formatKoreanCurrency(manualBudgetParsed)}</span>
-                      <span className="kor-copy-hint">클릭 복사</span>
-                    </button>
+                    <HStack justify="start">
+                      <Button
+                        label={`${formatKoreanCurrency(manualBudgetParsed)} (복사)`}
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => copySingleAmount(manualBudgetParsed)}
+                      />
+                    </HStack>
                   )}
-                </div>
+                </VStack>
 
-                <div className="field">
-                  <label className="field-label" htmlFor="draft-manual-spent">기지출액</label>
-                  <div className="money-wrap">
-                    <input
-                      id="draft-manual-spent"
-                      type="text"
+                <VStack gap={1}>
+                  <InputGroup label="기지출액" size="lg">
+                    <TextInput
+                      label="기지출액"
+                      isLabelHidden
                       inputMode="numeric"
-                      className="input input-money"
                       placeholder="0"
                       value={draft.manualSpentAmount}
-                      onChange={(e) => handleMoneyInput('manualSpentAmount', e.target.value)}
+                      onChange={(val) => handleMoneyInput('manualSpentAmount', val)}
+                      controlClassName="money-input"
                     />
-                    <span className="money-unit">원</span>
-                  </div>
+                    <InputGroupText>원</InputGroupText>
+                  </InputGroup>
                   {manualSpentParsed !== null && (
-                    <button
-                      type="button"
-                      className="kor-copy-btn num"
-                      onClick={() => copySingleAmount(manualSpentParsed)}
-                    >
-                      <span>{formatKoreanCurrency(manualSpentParsed)}</span>
-                      <span className="kor-copy-hint">클릭 복사</span>
-                    </button>
+                    <HStack justify="start">
+                      <Button
+                        label={`${formatKoreanCurrency(manualSpentParsed)} (복사)`}
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => copySingleAmount(manualSpentParsed)}
+                      />
+                    </HStack>
                   )}
-                </div>
+                </VStack>
 
-                <div className="field">
-                  <label className="field-label" htmlFor="draft-required">소 요 액</label>
-                  <div className="money-wrap">
-                    <input
-                      id="draft-required"
-                      type="text"
+                <VStack gap={1}>
+                  <InputGroup label="소 요 액" size="lg">
+                    <TextInput
+                      label="소 요 액"
+                      isLabelHidden
                       inputMode="numeric"
-                      className="input input-money"
                       placeholder="0"
                       value={draft.requiredAmount}
-                      onChange={(e) => handleMoneyInput('requiredAmount', e.target.value)}
+                      onChange={(val) => handleMoneyInput('requiredAmount', val)}
+                      controlClassName="money-input"
                     />
-                    <span className="money-unit">원</span>
-                  </div>
+                    <InputGroupText>원</InputGroupText>
+                  </InputGroup>
                   {requiredParsed !== null && (
-                    <button
-                      type="button"
-                      className="kor-copy-btn num"
-                      onClick={() => copySingleAmount(requiredParsed)}
-                    >
-                      <span>{formatKoreanCurrency(requiredParsed)}</span>
-                      <span className="kor-copy-hint">클릭 복사</span>
-                    </button>
+                    <HStack justify="start">
+                      <Button
+                        label={`${formatKoreanCurrency(requiredParsed)} (복사)`}
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => copySingleAmount(requiredParsed)}
+                      />
+                    </HStack>
                   )}
-                </div>
+                </VStack>
 
-                <div className={`balance-panel ${structured.isOverBudget ? 'over' : ''}`}>
-                  <div className="field-label">지출잔액 (자동 계산)</div>
-                  <div className="balance-num num">{formatWithCommas(structured.balance)}원</div>
-                  <button
-                    type="button"
-                    className={`kor-copy-btn num ${structured.isOverBudget ? 'danger' : ''}`}
-                    style={{ background: 'rgba(255, 255, 255, 0.72)' }}
-                    onClick={() => copySingleAmount(structured.balance)}
-                  >
-                    <span>{formatKoreanCurrency(structured.balance)}</span>
-                    <span className="kor-copy-hint">클릭 복사</span>
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="linked-budget-summary">
-                  <div>
-                    <div className="linked-metric-label">{settings.budgetLabelStyle}</div>
-                    <div className="linked-metric-val num">{formatWithCommas(budgetAmount)}원</div>
-                  </div>
-                  <div>
-                    <div className="linked-metric-label">기지출액</div>
-                    <div className="linked-metric-val num">{formatWithCommas(spentAmount)}원</div>
-                  </div>
-                  <div>
-                    <div className="linked-metric-label">지출잔액</div>
-                    <div
-                      className={`linked-metric-val num ${
-                        structured.isOverBudget ? 'danger' : 'success'
-                      }`}
-                    >
+                <Card variant={structured.isOverBudget ? 'red' : 'muted'} padding={4}>
+                  <VStack gap={1}>
+                    <Text type="label" color="secondary">
+                      지출잔액 (자동 계산)
+                    </Text>
+                    <Text size="2xl" weight="bold" hasTabularNumbers>
                       {formatWithCommas(structured.balance)}원
-                    </div>
-                  </div>
-                </div>
+                    </Text>
+                    <HStack justify="start">
+                      <Button
+                        label={`${formatKoreanCurrency(structured.balance)} (복사)`}
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => copySingleAmount(structured.balance)}
+                      />
+                    </HStack>
+                  </VStack>
+                </Card>
+              </VStack>
+            ) : (
+              <VStack gap={4}>
+                <Card variant="muted" padding={4}>
+                  <Grid columns={3} gap={3}>
+                    <VStack gap={0.5}>
+                      <Text type="supporting" color="secondary">
+                        {settings.budgetLabelStyle}
+                      </Text>
+                      <Text weight="bold" hasTabularNumbers>
+                        {formatWithCommas(budgetAmount)}원
+                      </Text>
+                    </VStack>
+                    <VStack gap={0.5}>
+                      <Text type="supporting" color="secondary">
+                        기지출액
+                      </Text>
+                      <Text weight="bold" hasTabularNumbers>
+                        {formatWithCommas(spentAmount)}원
+                      </Text>
+                    </VStack>
+                    <VStack gap={0.5}>
+                      <Text type="supporting" color="secondary">
+                        지출잔액
+                      </Text>
+                      <Text
+                        weight="bold"
+                        color={structured.isOverBudget ? 'primary' : 'accent'}
+                        hasTabularNumbers
+                      >
+                        {formatWithCommas(structured.balance)}원
+                      </Text>
+                    </VStack>
+                  </Grid>
+                </Card>
 
-                <div className="field">
-                  <label className="field-label" htmlFor="draft-required">소 요 액</label>
-                  <div className="money-wrap">
-                    <input
-                      id="draft-required"
-                      type="text"
-                      inputMode="numeric"
-                      className="input input-money"
-                      placeholder="0"
-                      value={draft.requiredAmount}
-                      onChange={(e) => handleMoneyInput('requiredAmount', e.target.value)}
-                    />
-                    <span className="money-unit">원</span>
-                  </div>
-                </div>
-              </>
+                <InputGroup label="소 요 액" size="lg">
+                  <TextInput
+                    label="소 요 액"
+                    isLabelHidden
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={draft.requiredAmount}
+                    onChange={(val) => handleMoneyInput('requiredAmount', val)}
+                    controlClassName="money-input"
+                  />
+                  <InputGroupText>원</InputGroupText>
+                </InputGroup>
+              </VStack>
             )}
-          </div>
+          </VStack>
 
-          {/* Block 2: First Sentence + Preset Phrase Listbox */}
-          <div className="field">
-            <div className="field-head-row">
-              <label className="field-label" htmlFor="draft-intro">본문 첫 문장</label>
-              <select
-                id="draft-phrase-select"
-                className="select select-compact"
-                aria-label="자주 쓰는 문구"
-                value={draft.templateId}
-                onChange={(e) => handleSelectPhrase(e.target.value)}
-              >
-                <option value="">선택 안 함(직접 입력/생략)</option>
-                {builtInTemplates.map((tpl) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    {tpl.name}
-                  </option>
-                ))}
-                {customTemplates.length > 0 && (
-                  <optgroup label="내 저장 문구">
-                    {customTemplates.map((tpl) => (
-                      <option key={tpl.id} value={tpl.id}>
-                        {tpl.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </select>
-            </div>
-            <textarea
-              id="draft-intro"
-              className="textarea"
+          <Divider />
+
+          {/* Block 2: Opening Sentence + Phrase Listbox */}
+          <VStack gap={2}>
+            <HStack justify="between" align="center" wrap="wrap" gap={2}>
+              <Text type="label" weight="semibold">
+                본문 첫 문장
+              </Text>
+              <Selector
+                label="자주 쓰는 문구"
+                isLabelHidden
+                size="sm"
+                value={draft.templateId || EMPTY_PHRASE_KEY}
+                options={phraseOptions}
+                onChange={handleSelectPhrase}
+                width={210}
+              />
+            </HStack>
+            <TextArea
+              label="본문 첫 문장"
+              isLabelHidden
               rows={2}
               placeholder="자주 쓰는 문구를 고르거나 직접 입력하세요. 비워 두면 1번 항목부터 바로 출력됩니다."
               value={draft.introText}
-              onChange={(e) => onChangeDraft((p) => ({ ...p, introText: e.target.value }))}
+              onChange={(val) => onChangeDraft((p) => ({ ...p, introText: val }))}
             />
-          </div>
+          </VStack>
 
-          {/* Block 3: Progressive Disclosure Secondary Settings */}
-          <details className="details-box">
-            <summary>세부 설정 (지출 건명 · 5~6번 항목 · 표기 · 문구 저장)</summary>
-            <div className="details-content">
-              <div className="field">
-                <label className="field-label" htmlFor="draft-title">
-                  지출 건명 (본문 미출력)
-                </label>
-                <input
-                  id="draft-title"
-                  type="text"
-                  className="input"
-                  placeholder="예: PC 유지보수를 위한 부품 및 소모품 구입 건의"
-                  value={draft.title}
-                  onChange={(e) => onChangeDraft((p) => ({ ...p, title: e.target.value }))}
+          <Divider />
+
+          {/* Block 3: Collapsible Secondary Settings */}
+          <Collapsible
+            defaultIsOpen={false}
+            trigger={
+              <Text type="label" color="secondary">
+                세부 설정 (지출 건명 · 5~6번 항목 · 표기 · 문구 저장)
+              </Text>
+            }
+          >
+            <VStack gap={4} paddingBlockStart={3}>
+              <TextInput
+                label="지출 건명 (본문 미출력)"
+                description="지출 내역에 바로 반영할 때 건명으로만 사용됩니다."
+                placeholder="예: PC 유지보수를 위한 부품 및 소모품 구입 건의"
+                value={draft.title}
+                onChange={(val) => onChangeDraft((p) => ({ ...p, title: val }))}
+              />
+
+              <Grid columns={2} gap={3}>
+                <TextInput
+                  label="5번 항목명"
+                  placeholder="구입내역"
+                  value={draft.detailLabel}
+                  onChange={(val) => onChangeDraft((p) => ({ ...p, detailLabel: val }))}
                 />
-                <p className="field-hint">
-                  지출 내역에 바로 반영할 때 건명으로만 사용됩니다.
-                </p>
-              </div>
-
-              <div className="form-row-2">
-                <div className="field">
-                  <label className="field-label" htmlFor="draft-detail-label">5번 항목명</label>
-                  <input
-                    id="draft-detail-label"
-                    type="text"
-                    className="input"
-                    placeholder="구입내역"
-                    value={draft.detailLabel}
-                    onChange={(e) => onChangeDraft((p) => ({ ...p, detailLabel: e.target.value }))}
-                  />
-                </div>
-                <div className="field">
-                  <label className="field-label" htmlFor="draft-detail-content">5번 내용</label>
-                  <input
-                    id="draft-detail-content"
-                    type="text"
-                    className="input"
-                    placeholder="붙임 참조"
-                    value={draft.detailContent}
-                    onChange={(e) => onChangeDraft((p) => ({ ...p, detailContent: e.target.value }))}
-                  />
-                </div>
-              </div>
-
-              <div className="field">
-                <label className="field-label" htmlFor="draft-account">6번 예산과목</label>
-                <textarea
-                  id="draft-account"
-                  className="textarea"
-                  rows={2}
-                  placeholder="비워 두면 6번 항목이 생략됩니다."
-                  value={draft.accountCode}
-                  onChange={(e) => onChangeDraft((p) => ({ ...p, accountCode: e.target.value }))}
+                <TextInput
+                  label="5번 내용"
+                  placeholder="붙임 참조"
+                  value={draft.detailContent}
+                  onChange={(val) => onChangeDraft((p) => ({ ...p, detailContent: val }))}
                 />
-              </div>
+              </Grid>
 
-              <div className="field">
-                <label className="field-label" htmlFor="draft-label1">1번 항목명</label>
-                <select
-                  id="draft-label1"
-                  className="select"
-                  value={settings.budgetLabelStyle}
-                  onChange={(e) =>
-                    onUpdateSettings({
-                      budgetLabelStyle: e.target.value as AppSettings['budgetLabelStyle'],
-                    })
+              <TextArea
+                label="6번 예산과목"
+                placeholder="비워 두면 6번 항목이 생략됩니다."
+                rows={2}
+                value={draft.accountCode}
+                onChange={(val) => onChangeDraft((p) => ({ ...p, accountCode: val }))}
+              />
+
+              <Selector
+                label="1번 항목명"
+                value={settings.budgetLabelStyle}
+                options={[
+                  { value: '예 산 액', label: '예 산 액' },
+                  { value: '사업예산', label: '사업예산' },
+                ]}
+                onChange={(val) => {
+                  if (val === '예 산 액' || val === '사업예산') {
+                    onUpdateSettings({ budgetLabelStyle: val });
                   }
-                >
-                  <option value="예 산 액">예 산 액</option>
-                  <option value="사업예산">사업예산</option>
-                </select>
-              </div>
+                }}
+              />
 
-              <label className="check-label">
-                <input
-                  type="checkbox"
-                  checked={settings.boldRequiredAmount}
-                  onChange={(e) => onUpdateSettings({ boldRequiredAmount: e.target.checked })}
-                />
-                <span>3. 소 요 액 굵게 강조</span>
-              </label>
+              <CheckboxInput
+                label="3. 소 요 액 굵게 강조"
+                value={settings.boldRequiredAmount}
+                onChange={(checked) => onUpdateSettings({ boldRequiredAmount: checked })}
+              />
 
-              <div className="field" style={{ paddingTop: 4 }}>
-                <span className="field-label">현재 첫 문장을 리스트박스에 저장</span>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <input
-                    type="text"
-                    className="input"
+              <VStack gap={2}>
+                <HStack gap={2} align="end">
+                  <TextInput
+                    label="현재 첫 문장을 리스트박스에 저장"
                     placeholder="문구 이름 입력 (예: 사무용품 구매)"
                     value={newPhraseName}
-                    onChange={(e) => setNewPhraseName(e.target.value)}
+                    onChange={(val) => setNewPhraseName(val)}
+                    width="100%"
                   />
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
+                  <Button
+                    label="저장"
+                    icon={<BookmarkPlus size={16} />}
+                    variant="secondary"
+                    isDisabled={!newPhraseName.trim()}
                     onClick={handleSavePhrase}
-                    disabled={!newPhraseName.trim()}
-                  >
-                    <BookmarkPlus size={17} />
-                    <span>저장</span>
-                  </button>
-                </div>
+                  />
+                </HStack>
 
                 {customTemplates.length > 0 && (
-                  <div className="saved-phrase-list" style={{ marginTop: 8 }}>
+                  <List hasDividers edge="flush" density="compact">
                     {customTemplates.map((tpl) => (
-                      <div key={tpl.id} className="saved-phrase-item">
-                        <span className="saved-phrase-name">{tpl.name}</span>
-                        <button
-                          type="button"
-                          className="btn btn-danger-text btn-sm"
-                          onClick={() => {
-                            if (window.confirm(`'${tpl.name}' 저장 문구를 삭제할까요?`)) {
-                              onDeleteCustomTemplate(tpl.id);
-                            }
-                          }}
-                        >
-                          <Trash2 size={14} />
-                          <span>삭제</span>
-                        </button>
-                      </div>
+                      <ListItem
+                        key={tpl.id}
+                        label={tpl.name}
+                        endContent={
+                          <Button
+                            label="삭제"
+                            icon={<Trash2 size={14} />}
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => {
+                              if (window.confirm(`'${tpl.name}' 저장 문구를 삭제할까요?`)) {
+                                onDeleteCustomTemplate(tpl.id);
+                              }
+                            }}
+                          />
+                        }
+                      />
                     ))}
-                  </div>
+                  </List>
                 )}
-              </div>
-            </div>
-          </details>
-        </section>
+              </VStack>
+            </VStack>
+          </Collapsible>
+        </VStack>
+      </Card>
 
-        {/* Right: DotumChe 12pt Body-Only Preview + Actions */}
-        <div className="draft-preview-col">
-          {structured.isOverBudget && (
-            <div className="alert-danger no-print">
-              <AlertTriangle size={20} style={{ flexShrink: 0 }} />
-              <span>예산을 {formatWithCommas(overAmount)}원 초과했습니다.</span>
-            </div>
-          )}
+      {/* Right: DotumChe 12pt 160% Preview + Actions */}
+      <VStack gap={3}>
+        {structured.isOverBudget && (
+          <Banner
+            status="error"
+            title={`예산을 ${formatWithCommas(overAmount)}원 초과했습니다.`}
+          />
+        )}
 
-          <div className="draft-actions-main no-print">
-            <button type="button" id="btn-copy-rich" className="btn btn-primary" onClick={handleCopyRich}>
-              <ClipboardCopy size={17} />
-              <span>서식 복사</span>
-            </button>
-            <button
-              type="button"
-              id="btn-commit-expense"
-              className="btn btn-success"
-              onClick={handleCommitToExpenses}
-              disabled={!linkedBudget || requiredAmount <= 0n}
-            >
-              <CheckCircle2 size={17} />
-              <span>지출 반영</span>
-            </button>
-          </div>
+        <Grid columns={2} gap={2}>
+          <Button
+            label="서식 복사"
+            icon={<ClipboardCopy size={17} />}
+            variant="primary"
+            size="lg"
+            width="100%"
+            onClick={handleCopyRich}
+          />
+          <Button
+            label="지출 반영"
+            icon={<CheckCircle2 size={17} />}
+            variant="secondary"
+            size="lg"
+            width="100%"
+            isDisabled={!linkedBudget || requiredAmount <= 0n}
+            onClick={handleCommitToExpenses}
+          />
+        </Grid>
 
-          <article className="doc-paper" aria-label="기안문 본문 미리보기">
+        <Card padding={6} className="doc-paper">
+          <article aria-label="기안문 본문 미리보기">
             {structured.introLines.length > 0 && (
               <p className="doc-intro">{structured.introLines.join('\n')}</p>
             )}
@@ -650,38 +668,32 @@ export function DraftView({
               ))}
             </div>
           </article>
+        </Card>
 
-          <div className="draft-actions-sub no-print">
-            <button
-              type="button"
-              id="btn-copy-four"
-              className="btn btn-ghost btn-sm"
-              onClick={handleCopyFourLines}
-            >
-              <ListOrdered size={15} />
-              <span>1~4번만 복사</span>
-            </button>
-            <button
-              type="button"
-              id="btn-copy-plain"
-              className="btn btn-ghost btn-sm"
-              onClick={handleCopyPlain}
-            >
-              <Copy size={15} />
-              <span>텍스트 복사</span>
-            </button>
-            <button
-              type="button"
-              id="btn-reset-draft"
-              className="btn btn-ghost btn-sm"
-              onClick={handleReset}
-            >
-              <RotateCcw size={15} />
-              <span>초기화</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+        <HStack justify="end" gap={1} wrap="wrap">
+          <Button
+            label="1~4번만 복사"
+            icon={<ListOrdered size={15} />}
+            variant="ghost"
+            size="sm"
+            onClick={handleCopyFourLines}
+          />
+          <Button
+            label="텍스트 복사"
+            icon={<Copy size={15} />}
+            variant="ghost"
+            size="sm"
+            onClick={handleCopyPlain}
+          />
+          <Button
+            label="초기화"
+            icon={<RotateCcw size={15} />}
+            variant="ghost"
+            size="sm"
+            onClick={handleReset}
+          />
+        </HStack>
+      </VStack>
+    </Grid>
   );
 }

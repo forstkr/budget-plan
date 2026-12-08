@@ -1,9 +1,17 @@
-import { Download, FileSpreadsheet, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
+import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
+import { Divider } from '@astryxdesign/core/Divider';
+import { Grid } from '@astryxdesign/core/Grid';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import { Download, FileSpreadsheet, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useRef, type ChangeEvent } from 'react';
 import type { AppDataSnapshot, AppSettings, BudgetItem, DraftTemplate, ExpenseRecord } from '../types';
 import { exportExpensesToCsv, exportJsonBackup, parseJsonBackup } from '../utils/csvExport';
 
 interface BackupModalProps {
+  isOpen: boolean;
   budgets: BudgetItem[];
   expenses: ExpenseRecord[];
   customTemplates: DraftTemplate[];
@@ -16,6 +24,7 @@ interface BackupModalProps {
 }
 
 export function BackupModal({
+  isOpen,
   budgets,
   expenses,
   customTemplates,
@@ -62,92 +71,90 @@ export function BackupModal({
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="backup-modal-title">
-      <div className="modal-card">
-        <div className="modal-head">
-          <h2 id="backup-modal-title">데이터 백업 · 복원</h2>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="닫기">
-            <X size={20} />
-          </button>
-        </div>
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      width={500}
+      padding={5}
+    >
+      <VStack gap={4}>
+        <DialogHeader
+          title="데이터 백업 · 복원"
+          onOpenChange={(open) => {
+            if (!open) onClose();
+          }}
+        />
 
-        <div className="modal-body">
-          <p style={{ margin: 0, color: 'var(--ink-muted)', fontSize: '0.95rem' }}>
-            모든 데이터는 브라우저에 자동 저장됩니다. 다른 PC로 옮길 때 JSON 파일로 백업하거나 복원하세요.
-          </p>
+        <Text color="secondary">
+          모든 데이터는 현재 브라우저에 자동 저장됩니다. 다른 PC로 옮기거나 백업할 때 JSON 파일로
+          저장하거나 복원하세요.
+        </Text>
 
-          <div className="form-row-2">
-            <button type="button" className="btn btn-primary" onClick={handleExportJson}>
-              <Download size={17} />
-              <span>JSON 백업</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload size={17} />
-              <span>JSON 복원</span>
-            </button>
-          </div>
-
-          <button
-            type="button"
-            className="btn btn-soft"
-            onClick={handleExportCsv}
-            disabled={expenses.length === 0}
-          >
-            <FileSpreadsheet size={17} />
-            <span>전체 사용 내역 엑셀(CSV) 저장</span>
-          </button>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            style={{ display: 'none' }}
-            onChange={handleFileChange}
+        <Grid columns={2} gap={2}>
+          <Button
+            label="JSON 백업"
+            icon={<Download size={16} />}
+            variant="primary"
+            width="100%"
+            onClick={handleExportJson}
           />
+          <Button
+            label="JSON 복원"
+            icon={<Upload size={16} />}
+            variant="secondary"
+            width="100%"
+            onClick={() => fileInputRef.current?.click()}
+          />
+        </Grid>
 
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              paddingTop: 12,
-              borderTop: '1px solid var(--border)',
-              gap: 8,
-              flexWrap: 'wrap',
+        <Button
+          label="전체 사용 내역 엑셀(CSV) 저장"
+          icon={<FileSpreadsheet size={16} />}
+          variant="secondary"
+          width="100%"
+          isDisabled={expenses.length === 0}
+          onClick={handleExportCsv}
+        />
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json,.json"
+          style={{ display: 'none' }}
+          onChange={handleFileChange}
+        />
+
+        <Divider />
+
+        <HStack justify="between" wrap="wrap" gap={2}>
+          <Button
+            label="예시 데이터"
+            icon={<RotateCcw size={15} />}
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (window.confirm('현재 데이터를 예시 데이터로 교체할까요?')) {
+                onLoadSampleData();
+                onClose();
+              }
             }}
-          >
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                if (window.confirm('현재 데이터를 예시 데이터로 교체할까요?')) {
-                  onLoadSampleData();
-                  onClose();
-                }
-              }}
-            >
-              <RotateCcw size={15} />
-              <span>예시 데이터</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger-text btn-sm"
-              onClick={() => {
-                if (window.confirm('모든 예산과 사용 내역을 삭제할까요?')) {
-                  onResetAll();
-                  onClose();
-                }
-              }}
-            >
-              <Trash2 size={15} />
-              <span>전체 비우기</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+          />
+          <Button
+            label="전체 비우기"
+            icon={<Trash2 size={15} />}
+            variant="destructive"
+            size="sm"
+            onClick={() => {
+              if (window.confirm('모든 예산과 사용 내역을 삭제할까요?')) {
+                onResetAll();
+                onClose();
+              }
+            }}
+          />
+        </HStack>
+      </VStack>
+    </Dialog>
   );
 }

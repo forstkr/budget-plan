@@ -1,0 +1,82 @@
+/* Scoped styles for official Korean document preview (DotumChe 12pt, 160% line-height)
+   and numeric input alignment. All app surfaces, buttons, inputs, and layout use Astryx tokens. */
+
+@layer astryx-theme {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
+      'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  }
+
+  .app-theme-root {
+    min-height: 100vh;
+    background-color: var(--color-background-body);
+    color: var(--color-text-primary);
+  }
+
+  .doc-paper {
+    font-family: '돋움체', 'DotumChe', '돋움', 'Dotum', monospace, sans-serif;
+    font-size: 12pt;
+    line-height: 1.6;
+    color: var(--color-text-primary);
+  }
+
+  .doc-intro {
+    margin: 0 0 1.6em 0;
+    white-space: pre-wrap;
+    color: var(--color-text-primary);
+  }
+
+  .doc-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .doc-item {
+    display: grid;
+    grid-template-columns: 7.6em minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .doc-item.bold {
+    font-weight: 700;
+  }
+
+  .doc-item-key {
+    white-space: pre;
+  }
+
+  .doc-item-val {
+    white-space: pre-wrap;
+    word-break: keep-all;
+  }
+
+  .money-input input {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  @media (max-width: 640px) {
+    .doc-item {
+      grid-template-columns: 6.8em minmax(0, 1fr);
+    }
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .doc-paper {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+}

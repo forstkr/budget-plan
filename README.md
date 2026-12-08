@@ -27,7 +27,7 @@
 ## 기술 스택
 
 - React 19 + TypeScript + Vite
-- Vanilla CSS (Design Tokens 기반 반응형 레이아웃 + 16px+ 큰 글씨)
+- Meta **Astryx Design System** (`@astryxdesign/core`, `@astryxdesign/theme-neutral`, `@stylexjs/stylex`) + 라이트/다크 모드 지원
 - `lucide-react` (아이콘)
 - `vitest` (단위 테스트) · `oxlint` (린트)
 
