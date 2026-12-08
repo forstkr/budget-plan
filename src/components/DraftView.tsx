@@ -587,6 +587,20 @@ export function DraftView({
             />
           </div>
 
+          {/* Attachments (optional, printed at bottom of draft) */}
+          <label className="field">
+            <span className="field-label">붙임</span>
+            <textarea
+              className="textarea"
+              placeholder={'한 줄에 하나씩 입력 (예: 구입내역서 1부.)\n비워 두면 생략됩니다.'}
+              rows={2}
+              value={draft.attachmentsText}
+              onChange={(e) =>
+                onChangeDraft((p) => ({ ...p, attachmentsText: e.target.value }))
+              }
+            />
+          </label>
+
           {/* Expense Title (for committing to expense ledger) */}
           <label className="field">
             <span className="field-label">지출 내역명</span>
@@ -646,22 +660,6 @@ export function DraftView({
                   rows={2}
                   value={draft.accountCode}
                   onChange={(e) => onChangeDraft((p) => ({ ...p, accountCode: e.target.value }))}
-                />
-              </label>
-
-              <label className="field">
-                <span className="field-label">붙임</span>
-                <p className="field-desc">
-                  한 줄에 하나씩 입력하세요. 2개 이상이면 1., 2. 번호와 끝.이 자동으로 붙습니다.
-                </p>
-                <textarea
-                  className="textarea"
-                  placeholder={'예: 구입내역서 1부.\n견적서 1부.'}
-                  rows={2}
-                  value={draft.attachmentsText}
-                  onChange={(e) =>
-                    onChangeDraft((p) => ({ ...p, attachmentsText: e.target.value }))
-                  }
                 />
               </label>
 
