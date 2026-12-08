@@ -1,8 +1,3 @@
-import { Button } from '@astryxdesign/core/Button';
-import { HStack } from '@astryxdesign/core/HStack';
-import { Icon } from '@astryxdesign/core/Icon';
-import { Tab, TabList } from '@astryxdesign/core/TabList';
-import { TopNav as AstryxTopNav, TopNavHeading } from '@astryxdesign/core/TopNav';
 import { Database, Moon, Sun, Wallet } from 'lucide-react';
 import type { ActiveTab } from '../types';
 
@@ -22,52 +17,56 @@ export function TopNav({
   onOpenBackup,
 }: TopNavProps) {
   return (
-    <div className="topbar-shell">
-      <div className="topbar-inner">
-        <AstryxTopNav
-          label="예산플랜 상단 내비게이션"
-          heading={
-            <TopNavHeading
-              logo={
-                <span className="brand-mark" aria-hidden="true">
-                  <Icon icon={Wallet} size="sm" />
-                </span>
-              }
-              heading="예산플랜"
-            />
-          }
-          centerContent={
-            <TabList
-              value={activeTab}
-              onChange={(val) => onSelectTab(val as ActiveTab)}
-              size="md"
-            >
-              <Tab value="budget" label="예산 · 내역" />
-              <Tab value="draft" label="금액 · 기안문" />
-            </TabList>
-          }
-          endContent={
-            <HStack gap={1} align="center">
-              <Button
-                label={colorMode === 'light' ? '다크 모드로 전환' : '라이트 모드로 전환'}
-                icon={<Icon icon={colorMode === 'light' ? Moon : Sun} size="sm" />}
-                isIconOnly
-                variant="ghost"
-                size="sm"
-                tooltip={colorMode === 'light' ? '다크 모드' : '라이트 모드'}
-                onClick={onToggleColorMode}
-              />
-              <Button
-                label="백업"
-                icon={<Icon icon={Database} size="sm" />}
-                variant="ghost"
-                size="sm"
-                onClick={onOpenBackup}
-              />
-            </HStack>
-          }
-        />
-      </div>
-    </div>
+    <header className="topbar-shell no-print">
+      <nav className="topbar-inner" aria-label="예산플랜 상단 내비게이션">
+        <div className="topbar-brand">
+          <span className="brand-mark" aria-hidden="true">
+            <Wallet size={16} strokeWidth={2} />
+          </span>
+          <span className="brand-title">예산플랜</span>
+        </div>
+
+        <div className="topbar-tabs" role="tablist" aria-label="작업 화면 전환">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'budget'}
+            className={`tab-btn ${activeTab === 'budget' ? 'active' : ''}`}
+            onClick={() => onSelectTab('budget')}
+          >
+            예산 · 내역
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'draft'}
+            className={`tab-btn ${activeTab === 'draft' ? 'active' : ''}`}
+            onClick={() => onSelectTab('draft')}
+          >
+            금액 · 기안문
+          </button>
+        </div>
+
+        <div className="topbar-actions">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm btn-icon"
+            aria-label={colorMode === 'light' ? '다크 모드로 전환' : '라이트 모드로 전환'}
+            title={colorMode === 'light' ? '다크 모드' : '라이트 모드'}
+            onClick={onToggleColorMode}
+          >
+            {colorMode === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onOpenBackup}
+          >
+            <Database size={15} />
+            <span>백업</span>
+          </button>
+        </div>
+      </nav>
+    </header>
   );
 }

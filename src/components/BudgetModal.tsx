@@ -1,12 +1,5 @@
-import { Button } from '@astryxdesign/core/Button';
-import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { HStack } from '@astryxdesign/core/HStack';
-import { InputGroup, InputGroupText } from '@astryxdesign/core/InputGroup';
-import { Text } from '@astryxdesign/core/Text';
-import { TextArea } from '@astryxdesign/core/TextArea';
-import { TextInput } from '@astryxdesign/core/TextInput';
-import { VStack } from '@astryxdesign/core/VStack';
-import { useState, type FormEvent } from 'react';
+import { X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { BudgetItem } from '../types';
 import {
   formatKoreanCurrency,
@@ -39,6 +32,17 @@ export function BudgetModal({
   );
   const [accountCode, setAccountCode] = useState(editingBudget?.accountCode ?? '');
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
   const parsedAmount = parseAmountOrNull(amountInput);
 
   const handleSubmit = (e: FormEvent) => {
@@ -60,85 +64,110 @@ export function BudgetModal({
   };
 
   return (
-    <Dialog
-      isOpen={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onClose();
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
       }}
-      width={520}
-      purpose="form"
-      padding={5}
     >
-      <VStack as="form" gap={4} onSubmit={handleSubmit}>
-        <DialogHeader
-          title={editingBudget ? '예산 수정' : '새 예산 추가'}
-          onOpenChange={(open) => {
-            if (!open) onClose();
-          }}
-        />
+      <form
+        className="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="budget-modal-title"
+        onSubmit={handleSubmit}
+      >
+        <div className="modal-header">
+          <h2 id="budget-modal-title" className="modal-title">
+            {editingBudget ? '예산 수정' : '새 예산 추가'}
+          </h2>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm btn-icon"
+            aria-label="닫기"
+            onClick={onClose}
+          >
+            <X size={16} />
+          </button>
+        </div>
 
-        <VStack gap={4}>
-          <TextInput
-            label="사업명"
-            placeholder="예: 행정전산망 유지관리"
-            value={name}
-            onChange={(val) => setName(val)}
-            isRequired
-            hasAutoFocus
-            size="lg"
-          />
+        <div className="studio-stack">
+          <label className="field">
+            <span className="field-label">사업명 *</span>
+            <input
+              type="text"
+              className="input input-lg"
+              placeholder="예: 행정전산망 유지관리"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              autoFocus
+            />
+          </label>
 
-          <VStack gap={1}>
-            <InputGroup label="총 예산액" isRequired size="lg">
-              <TextInput
-                label="총 예산액"
-                isLabelHidden
+          <div className="field">
+            <label htmlFor="budget-total-amount" className="field-label">
+              총 예산액 *
+            </label>
+            <div className="input-group">
+              <input
+                id="budget-total-amount"
+                type="text"
                 inputMode="numeric"
+                className="input input-lg money-input"
                 placeholder="0"
                 value={amountInput}
-                onChange={(val) => {
-                  const clean = sanitizeNumericInput(val);
+                onChange={(e) => {
+                  const clean = sanitizeNumericInput(e.target.value);
                   setAmountInput(clean ? formatWithCommas(clean) : '');
                 }}
-                controlClassName="money-input"
+                required
               />
-              <InputGroupText>원</InputGroupText>
-            </InputGroup>
+              <span className="input-addon">원</span>
+            </div>
             {parsedAmount !== null && (
-              <Text type="supporting" color="accent" hasTabularNumbers>
-                {formatKoreanCurrency(parsedAmount)}
-              </Text>
+              <span className="balance-korean">{formatKoreanCurrency(parsedAmount)}</span>
             )}
-          </VStack>
+          </div>
 
-          <TextArea
-            label="예산과목"
-            description="기안문 6번 항목에 자동으로 반영됩니다."
-            placeholder="예: 활기찬 행정운영, 정보통신 인프라구축, 행정전산망 유지관리, 201)일반운영비, 01)사무관리비"
-            rows={2}
-            value={accountCode}
-            onChange={(val) => setAccountCode(val)}
-          />
+          <label className="field">
+            <span className="field-label">예산과목</span>
+            <p className="field-desc">기안문 6번 항목에 자동으로 반영됩니다.</p>
+            <textarea
+              className="textarea"
+              placeholder="예: 활기찬 행정운영, 정보통신 인프라구축, 행정전산망 유지관리, 201)일반운영비, 01)사무관리비"
+              rows={2}
+              value={accountCode}
+              onChange={(e) => setAccountCode(e.target.value)}
+            />
+          </label>
 
-          <TextInput
-            label="회계연도"
-            inputMode="numeric"
-            value={fiscalYear}
-            onChange={(val) => setFiscalYear(val.replace(/[^0-9]/g, '').slice(0, 4))}
-            width={160}
-          />
-        </VStack>
+          <label className="field" style={{ maxWidth: 160 }}>
+            <span className="field-label">회계연도</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              className="input"
+              value={fiscalYear}
+              onChange={(e) => setFiscalYear(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
+            />
+          </label>
+        </div>
 
-        <HStack justify="end" gap={2}>
-          <Button label="취소" variant="secondary" onClick={onClose} />
-          <Button
+        <div className="modal-footer">
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            취소
+          </button>
+          <button
             type="submit"
-            label="저장"
-            variant="primary"
-            isDisabled={!name.trim() || parsedAmount === null}
-          />
-        </HStack>
-      </VStack>
-    </Dialog>
+            className="btn btn-primary"
+            disabled={!name.trim() || parsedAmount === null}
+          >
+            저장
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

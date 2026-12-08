@@ -1,9 +1,4 @@
-import { LayerProvider } from '@astryxdesign/core/Layer';
-import { Layout, LayoutHeader } from '@astryxdesign/core/Layout';
-import { Theme } from '@astryxdesign/core/theme';
-import { useToast } from '@astryxdesign/core/Toast';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { defaultThemeSlug, themes } from './astryx-themes';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackupModal } from './components/BackupModal';
 import { BudgetModal } from './components/BudgetModal';
 import { BudgetWorkspace } from './components/BudgetWorkspace';
@@ -56,13 +51,10 @@ function createId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-interface AppContentProps {
-  colorMode: 'light' | 'dark';
-  onToggleColorMode: () => void;
-}
-
-function AppContent({ colorMode, onToggleColorMode }: AppContentProps) {
-  const showToast = useToast();
+export function App() {
+  const [colorMode, setColorMode] = useState<'light' | 'dark'>('light');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const initialState = useMemo(() => {
     const saved = loadPersistedState();
@@ -95,17 +87,29 @@ function AppContent({ colorMode, onToggleColorMode }: AppContentProps) {
   }>({ open: false, editing: null });
   const [backupModalOpen, setBackupModalOpen] = useState(false);
 
-  const notify = useCallback(
-    (message: string) => {
-      showToast({
-        body: message,
-        autoHideDuration: 2600,
-        uniqueID: 'budget-plan-toast',
-        collisionBehavior: 'overwrite',
-      });
-    },
-    [showToast],
-  );
+  useEffect(() => {
+    document.documentElement.dataset.theme = colorMode;
+    document.documentElement.style.colorScheme = colorMode;
+  }, [colorMode]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const notify = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2600);
+  }, []);
 
   useEffect(() => {
     savePersistedState({
@@ -239,7 +243,7 @@ function AppContent({ colorMode, onToggleColorMode }: AppContentProps) {
     };
     setCustomTemplates((prev) => [...prev, created]);
     setDraft((prev) => ({ ...prev, templateId: created.id }));
-    notify(`'${created.name}' 문구를 리스트박스에 저장했습니다.`);
+    notify(`'${created.name}' 문구를 저장했습니다.`);
   };
 
   const handleDeleteCustomTemplate = (templateId: string) => {
@@ -278,56 +282,50 @@ function AppContent({ colorMode, onToggleColorMode }: AppContentProps) {
   };
 
   return (
-    <>
-      <Layout
-        height="fill"
-        header={
-          <LayoutHeader hasDivider padding={0}>
-            <TopNav
-              activeTab={activeTab}
-              colorMode={colorMode}
-              onSelectTab={setActiveTab}
-              onToggleColorMode={onToggleColorMode}
-              onOpenBackup={() => setBackupModalOpen(true)}
-            />
-          </LayoutHeader>
-        }
-        content={
-          activeTab === 'budget' ? (
-            <BudgetWorkspace
-              budgets={visibleBudgets}
-              expenses={expenses}
-              selectedBudgetId={selectedBudgetId}
-              selectedFiscalYear={settings.selectedFiscalYear}
-              availableYears={availableYears}
-              onSelectBudget={setSelectedBudgetId}
-              onChangeFiscalYear={(year) => updateSettings({ selectedFiscalYear: year })}
-              onAddBudget={() => setBudgetModalState({ open: true, editing: null })}
-              onEditBudget={(b) => setBudgetModalState({ open: true, editing: b })}
-              onDeleteBudget={handleDeleteBudget}
-              onAddExpense={handleAddExpense}
-              onDeleteExpense={handleDeleteExpense}
-              onOpenDraftForBudget={handleOpenDraftForBudget}
-              onOpenExpenseInDraft={handleOpenExpenseInDraft}
-              onNotify={notify}
-            />
-          ) : (
-            <DraftView
-              draft={draft}
-              budgets={budgets}
-              spentByBudget={spentByBudget}
-              templates={allTemplates}
-              settings={settings}
-              onChangeDraft={setDraft}
-              onUpdateSettings={updateSettings}
-              onSaveCustomTemplate={handleSaveCustomTemplate}
-              onDeleteCustomTemplate={handleDeleteCustomTemplate}
-              onCommitExpense={handleAddExpense}
-              onNotify={notify}
-            />
-          )
-        }
+    <div className="app-shell">
+      <TopNav
+        activeTab={activeTab}
+        colorMode={colorMode}
+        onSelectTab={setActiveTab}
+        onToggleColorMode={() => setColorMode((prev) => (prev === 'light' ? 'dark' : 'light'))}
+        onOpenBackup={() => setBackupModalOpen(true)}
       />
+
+      <main className="app-main">
+        {activeTab === 'budget' ? (
+          <BudgetWorkspace
+            budgets={visibleBudgets}
+            expenses={expenses}
+            selectedBudgetId={selectedBudgetId}
+            selectedFiscalYear={settings.selectedFiscalYear}
+            availableYears={availableYears}
+            onSelectBudget={setSelectedBudgetId}
+            onChangeFiscalYear={(year) => updateSettings({ selectedFiscalYear: year })}
+            onAddBudget={() => setBudgetModalState({ open: true, editing: null })}
+            onEditBudget={(b) => setBudgetModalState({ open: true, editing: b })}
+            onDeleteBudget={handleDeleteBudget}
+            onAddExpense={handleAddExpense}
+            onDeleteExpense={handleDeleteExpense}
+            onOpenDraftForBudget={handleOpenDraftForBudget}
+            onOpenExpenseInDraft={handleOpenExpenseInDraft}
+            onNotify={notify}
+          />
+        ) : (
+          <DraftView
+            draft={draft}
+            budgets={budgets}
+            spentByBudget={spentByBudget}
+            templates={allTemplates}
+            settings={settings}
+            onChangeDraft={setDraft}
+            onUpdateSettings={updateSettings}
+            onSaveCustomTemplate={handleSaveCustomTemplate}
+            onDeleteCustomTemplate={handleDeleteCustomTemplate}
+            onCommitExpense={handleAddExpense}
+            onNotify={notify}
+          />
+        )}
+      </main>
 
       {budgetModalState.open && (
         <BudgetModal
@@ -341,41 +339,27 @@ function AppContent({ colorMode, onToggleColorMode }: AppContentProps) {
         />
       )}
 
-      <BackupModal
-        isOpen={backupModalOpen}
-        budgets={budgets}
-        expenses={expenses}
-        customTemplates={customTemplates}
-        settings={settings}
-        onRestoreBackup={handleRestoreBackup}
-        onLoadSampleData={handleLoadSampleData}
-        onResetAll={handleResetAll}
-        onNotify={notify}
-        onClose={() => setBackupModalOpen(false)}
-      />
-    </>
-  );
-}
+      {backupModalOpen && (
+        <BackupModal
+          isOpen={backupModalOpen}
+          budgets={budgets}
+          expenses={expenses}
+          customTemplates={customTemplates}
+          settings={settings}
+          onRestoreBackup={handleRestoreBackup}
+          onLoadSampleData={handleLoadSampleData}
+          onResetAll={handleResetAll}
+          onNotify={notify}
+          onClose={() => setBackupModalOpen(false)}
+        />
+      )}
 
-export function App() {
-  const [colorMode, setColorMode] = useState<'light' | 'dark'>('light');
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = colorMode;
-    document.documentElement.style.colorScheme = colorMode;
-  }, [colorMode]);
-
-  return (
-    <Theme theme={themes[defaultThemeSlug]} mode={colorMode}>
-      <LayerProvider>
-        <div className="app-theme-root">
-          <AppContent
-            colorMode={colorMode}
-            onToggleColorMode={() => setColorMode((prev) => (prev === 'light' ? 'dark' : 'light'))}
-          />
+      {toastMessage && (
+        <div className="toast" role="status" aria-live="polite">
+          {toastMessage}
         </div>
-      </LayerProvider>
-    </Theme>
+      )}
+    </div>
   );
 }
 

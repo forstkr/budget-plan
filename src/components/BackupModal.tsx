@@ -1,14 +1,12 @@
-import { Button } from '@astryxdesign/core/Button';
-import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Divider } from '@astryxdesign/core/Divider';
-import { Grid } from '@astryxdesign/core/Grid';
-import { HStack } from '@astryxdesign/core/HStack';
-import { Icon } from '@astryxdesign/core/Icon';
-import { Text } from '@astryxdesign/core/Text';
-import { VStack } from '@astryxdesign/core/VStack';
-import { Download, FileSpreadsheet, RotateCcw, Trash2, Upload } from 'lucide-react';
-import { useRef, type ChangeEvent } from 'react';
-import type { AppDataSnapshot, AppSettings, BudgetItem, DraftTemplate, ExpenseRecord } from '../types';
+import { Download, FileSpreadsheet, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { useEffect, useRef, type ChangeEvent } from 'react';
+import type {
+  AppDataSnapshot,
+  AppSettings,
+  BudgetItem,
+  DraftTemplate,
+  ExpenseRecord,
+} from '../types';
 import { exportExpensesToCsv, exportJsonBackup, parseJsonBackup } from '../utils/csvExport';
 
 interface BackupModalProps {
@@ -37,6 +35,17 @@ export function BackupModal({
   onClose,
 }: BackupModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
 
   const handleExportJson = () => {
     const filename = exportJsonBackup({
@@ -72,52 +81,62 @@ export function BackupModal({
   };
 
   return (
-    <Dialog
-      isOpen={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onClose();
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
       }}
-      width={500}
-      padding={5}
     >
-      <VStack gap={4}>
-        <DialogHeader
-          title="데이터 백업 · 복원"
-          onOpenChange={(open) => {
-            if (!open) onClose();
-          }}
-        />
+      <div
+        className="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="backup-modal-title"
+      >
+        <div className="modal-header">
+          <h2 id="backup-modal-title" className="modal-title">
+            데이터 백업 · 복원
+          </h2>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm btn-icon"
+            aria-label="닫기"
+            onClick={onClose}
+          >
+            <X size={16} />
+          </button>
+        </div>
 
-        <Text color="secondary">
+        <p className="field-desc" style={{ fontSize: 13.5, lineHeight: 1.55 }}>
           모든 데이터는 현재 브라우저에 자동 저장됩니다. 다른 PC로 옮기거나 백업할 때 JSON 파일로
           저장하거나 복원하세요.
-        </Text>
+        </p>
 
-        <Grid columns={2} gap={2}>
-          <Button
-            label="JSON 백업"
-            icon={<Icon icon={Download} size="sm" />}
-            variant="primary"
-            width="100%"
-            onClick={handleExportJson}
-          />
-          <Button
-            label="JSON 복원"
-            icon={<Icon icon={Upload} size="sm" />}
-            variant="secondary"
-            width="100%"
+        <div className="grid-2">
+          <button type="button" className="btn btn-primary btn-full" onClick={handleExportJson}>
+            <Download size={15} />
+            <span>JSON 백업</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-full"
             onClick={() => fileInputRef.current?.click()}
-          />
-        </Grid>
+          >
+            <Upload size={15} />
+            <span>JSON 복원</span>
+          </button>
+        </div>
 
-        <Button
-          label="전체 사용 내역 엑셀(CSV) 저장"
-          icon={<Icon icon={FileSpreadsheet} size="sm" />}
-          variant="secondary"
-          width="100%"
-          isDisabled={expenses.length === 0}
+        <button
+          type="button"
+          className="btn btn-secondary btn-full"
+          disabled={expenses.length === 0}
           onClick={handleExportCsv}
-        />
+        >
+          <FileSpreadsheet size={15} />
+          <span>전체 사용 내역 엑셀(CSV) 저장</span>
+        </button>
 
         <input
           ref={fileInputRef}
@@ -127,35 +146,37 @@ export function BackupModal({
           onChange={handleFileChange}
         />
 
-        <Divider />
+        <hr className="divider" />
 
-        <HStack justify="between" wrap="wrap" gap={2}>
-          <Button
-            label="예시 데이터"
-            icon={<Icon icon={RotateCcw} size="sm" />}
-            variant="ghost"
-            size="sm"
+        <div className="modal-footer-between">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
             onClick={() => {
               if (window.confirm('현재 데이터를 예시 데이터로 교체할까요?')) {
                 onLoadSampleData();
                 onClose();
               }
             }}
-          />
-          <Button
-            label="전체 비우기"
-            icon={<Icon icon={Trash2} size="sm" />}
-            variant="destructive"
-            size="sm"
+          >
+            <RotateCcw size={14} />
+            <span>예시 데이터</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
             onClick={() => {
               if (window.confirm('모든 예산과 사용 내역을 삭제할까요?')) {
                 onResetAll();
                 onClose();
               }
             }}
-          />
-        </HStack>
-      </VStack>
-    </Dialog>
+          >
+            <Trash2 size={14} />
+            <span>전체 비우기</span>
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

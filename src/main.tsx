@@ -1,6 +1,3 @@
-import './styles/layers.css';
-import '@astryxdesign/core/reset.css';
-import '@astryxdesign/core/astryx.css';
 import './styles/app.css';
 
 import { StrictMode } from 'react';
